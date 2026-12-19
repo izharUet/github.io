@@ -24,6 +24,17 @@
         .lede { max-width: 680px; color: var(--muted); font-size: 1.1rem; }
         .content { padding: clamp(1.25rem, 4vw, 2rem); border: 1px solid var(--line); border-radius: 1rem; background: var(--surface); }
         .content li { margin: .5rem 0; }
+        .project-action {
+            display: inline-block;
+            margin-top: 1.25rem;
+            padding: .75rem 1rem;
+            border-radius: .7rem;
+            background: var(--accent);
+            color: #fff;
+            font-weight: 700;
+            text-decoration: none;
+        }
+        .project-action:hover { background: #3855bd; }
         footer { padding: 1.5rem 0 2rem; border-top: 1px solid var(--line); color: var(--muted); font-size: .9rem; }
         @media (max-width: 420px) { .topbar, main, footer { width: min(100% - 1.5rem, 820px); } }
     </style>
@@ -43,6 +54,7 @@
             <h2 id="overview-title">Overview</h2>
             <p>Deep reinforcement learning studies how an agent can learn a policy through interaction with an environment. Neural networks can represent complex states or value functions, while rewards provide feedback about the outcomes of decisions.</p>
             <p>Methods such as Deep Q-Networks and policy optimization approaches make different trade-offs in how they estimate value, update a policy, and explore possible actions. A careful comparison uses clear baselines, consistent evaluation conditions, and measures that reflect the task's goals.</p>
+            <a class="project-action" href="https://ai.studio/apps/c2ba35ab-c24d-431d-99e4-8a30545cdfec" target="_blank" rel="noopener noreferrer">Open the interactive blog</a>
         </section>
     </main>
     <footer><a href="/">Return to the research notes</a></footer>
