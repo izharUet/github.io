@@ -179,6 +179,18 @@
         .post details { margin-top: auto; padding-top: 1rem; }
         .post summary { width: fit-content; color: var(--accent); font-weight: 700; cursor: pointer; }
         .post details p { margin: .8rem 0 0; }
+        .post-action {
+            display: inline-flex;
+            align-items: center;
+            gap: .4rem;
+            width: fit-content;
+            margin-top: auto;
+            padding-top: 1rem;
+            color: var(--accent);
+            font-weight: 700;
+            text-decoration: none;
+        }
+        .post-action:hover { text-decoration: underline; }
 
         .empty-state {
             grid-column: 1 / -1;
@@ -281,10 +293,7 @@
                     <div class="post-meta"><span class="tag">Remote sensing</span><span>4 min read</span></div>
                     <h3>Getting started with PolSAR image classification</h3>
                     <p>What polarimetric radar data can tell us, and how learning-based methods help turn complex signals into useful land-cover maps.</p>
-                    <details>
-                        <summary>Read note</summary>
-                        <p>Polarimetric synthetic aperture radar (PolSAR) records how radar signals interact with the Earth's surface across different polarization channels. Those measurements contain clues about structure and material, but the resulting feature space can be difficult to interpret. A useful classification workflow starts with careful preprocessing, establishes a simple baseline, and then compares learned representations against it. Keeping evaluation data separate and reporting class-wise performance helps make results easier to trust and reproduce.</p>
-                    </details>
+                    <a class="post-action" href="/polsar-classification/">Explore the interactive guide</a>
                 </article>
 
                 <article class="post" data-topic="reinforcement learning" data-search="reinforcement learning dqn deep q network polsar feature selection">

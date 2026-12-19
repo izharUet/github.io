@@ -1,0 +1,281 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="An interactive guide to getting started with polarimetric SAR image classification, from the data to evaluation.">
+    <meta name="theme-color" content="#f5f7fb">
+    <title>Getting started with PolSAR image classification | Izhar Ul Haq</title>
+    <style>
+        :root {
+            color-scheme: light;
+            --page: #f5f7fb;
+            --surface: #fff;
+            --text: #192338;
+            --muted: #647087;
+            --line: #e2e7f0;
+            --accent: #4968d7;
+            --accent-soft: #edf1ff;
+            --note: #f5f8ff;
+        }
+
+        * { box-sizing: border-box; }
+        html { scroll-behavior: smooth; }
+        body {
+            margin: 0;
+            background: var(--page);
+            color: var(--text);
+            font: 16px/1.7 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        }
+        a { color: var(--accent); }
+        a:focus-visible, button:focus-visible, summary:focus-visible {
+            outline: 3px solid var(--accent);
+            outline-offset: 3px;
+        }
+        .skip-link {
+            position: absolute;
+            top: -4rem;
+            left: 1rem;
+            z-index: 1;
+            padding: .6rem .9rem;
+            border-radius: .5rem;
+            background: var(--surface);
+        }
+        .skip-link:focus { top: 1rem; }
+        header {
+            border-bottom: 1px solid var(--line);
+            background: var(--surface);
+        }
+        .topbar, main, footer {
+            width: min(100% - 2.5rem, 880px);
+            margin-inline: auto;
+        }
+        .topbar {
+            min-height: 68px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 1rem;
+        }
+        .brand { color: var(--text); font-weight: 750; text-decoration: none; }
+        .back-link { font-size: .92rem; text-decoration: none; }
+        .back-link:hover { text-decoration: underline; }
+        main { padding-bottom: 3rem; }
+        .hero { padding: clamp(2.5rem, 7vw, 4.5rem) 0 2rem; }
+        .eyebrow {
+            margin: 0 0 .65rem;
+            color: var(--accent);
+            font-size: .78rem;
+            font-weight: 750;
+            letter-spacing: .12em;
+            text-transform: uppercase;
+        }
+        h1, h2, h3 { line-height: 1.2; letter-spacing: -.025em; }
+        h1 { max-width: 760px; margin: 0; font-size: clamp(2.2rem, 6vw, 3.8rem); }
+        .lede { max-width: 680px; color: var(--muted); font-size: 1.1rem; }
+        .mode-label { margin: 1.8rem 0 .65rem; font-size: .95rem; font-weight: 700; }
+        .mode-picker { display: flex; flex-wrap: wrap; gap: .65rem; }
+        .mode-picker a {
+            padding: .62rem .9rem;
+            border: 1px solid var(--line);
+            border-radius: .7rem;
+            background: var(--surface);
+            color: var(--text);
+            font-size: .92rem;
+            font-weight: 650;
+            text-decoration: none;
+        }
+        .mode-picker a:hover, .mode-picker a[aria-current="page"] {
+            border-color: var(--accent);
+            background: var(--accent-soft);
+            color: var(--accent);
+        }
+        .mode-status { min-height: 1.5em; margin: .55rem 0 0; color: var(--muted); font-size: .88rem; }
+        .mode-view {
+            margin: 1.2rem 0;
+            padding: clamp(1.25rem, 4vw, 2rem);
+            border: 1px solid var(--line);
+            border-radius: 1rem;
+            background: var(--surface);
+        }
+        .mode-view[hidden] { display: none; }
+        .mode-view h2 { margin: 0 0 1rem; font-size: 1.65rem; }
+        .mode-view h3 { margin: 1.6rem 0 .45rem; font-size: 1.12rem; }
+        .mode-view p { margin: .55rem 0; }
+        .mode-view ul, .mode-view ol { padding-left: 1.35rem; }
+        .mode-view li { margin: .45rem 0; }
+        .key-idea {
+            margin: 1.2rem 0;
+            padding: 1rem 1.15rem;
+            border-left: 4px solid var(--accent);
+            border-radius: 0 .65rem .65rem 0;
+            background: var(--note);
+        }
+        .key-idea p { margin: 0; }
+        .step {
+            margin: 1rem 0;
+            padding: 1rem 1.1rem;
+            border: 1px solid var(--line);
+            border-radius: .8rem;
+        }
+        .step h3 { margin: 0 0 .4rem; }
+        .step p { margin: .4rem 0 0; }
+        .checklist { padding-left: 1.35rem !important; }
+        footer {
+            padding: 1.5rem 0 2.2rem;
+            border-top: 1px solid var(--line);
+            color: var(--muted);
+            font-size: .9rem;
+        }
+        @media (max-width: 520px) {
+            .topbar, main, footer { width: min(100% - 1.5rem, 880px); }
+            .topbar { min-height: 60px; }
+            .mode-picker { display: grid; grid-template-columns: 1fr; }
+            .mode-picker a { text-align: center; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            html { scroll-behavior: auto; }
+        }
+    </style>
+</head>
+<body>
+    <a class="skip-link" href="#main">Skip to article</a>
+    <header>
+        <div class="topbar">
+            <a class="brand" href="/">Izhar Ul Haq</a>
+            <a class="back-link" href="/">All writing</a>
+        </div>
+    </header>
+
+    <main id="main">
+        <section class="hero" aria-labelledby="page-title">
+            <p class="eyebrow">Remote sensing | Interactive guide</p>
+            <h1 id="page-title">Getting started with PolSAR image classification</h1>
+            <p class="lede">Choose a reading path. Start with the big picture, follow a practical workflow, or jump into the research details.</p>
+            <p class="mode-label" id="mode-label">Choose how you would like to read:</p>
+            <nav class="mode-picker" aria-labelledby="mode-label">
+                <a href="#quick" data-mode="quick">Quick overview</a>
+                <a href="#guided" data-mode="guided">Guided walkthrough</a>
+                <a href="#research" data-mode="research">Research notes</a>
+            </nav>
+            <p class="mode-status" id="mode-status" aria-live="polite"></p>
+        </section>
+
+        <section class="mode-view" id="quick" aria-labelledby="quick-title">
+            <p class="eyebrow">About 3 minutes</p>
+            <h2 id="quick-title">The quick overview</h2>
+            <p><strong>PolSAR</strong> (polarimetric synthetic aperture radar) records radar echoes in multiple polarization channels. How those signals change after interacting with the ground can help distinguish different surface types and structures.</p>
+            <p>Image classification uses those measurements to assign a label, such as water, vegetation, or built-up area, to each pixel or image region. The core challenge is to turn complex, noisy radar measurements into reliable labels for places the model has not seen.</p>
+            <div class="key-idea">
+                <p><strong>The short version:</strong> prepare the data carefully, build a simple reference model, compare stronger methods fairly, and evaluate on spatially separate data.</p>
+            </div>
+            <h3>A typical workflow</h3>
+            <ol>
+                <li>Choose a scene, target classes, and trustworthy reference labels.</li>
+                <li>Apply preprocessing appropriate to the product and study area.</li>
+                <li>Build a feature representation and train a baseline classifier.</li>
+                <li>Compare methods using the same data split and evaluation metrics.</li>
+                <li>Inspect class-wise errors and document the experiment.</li>
+            </ol>
+        </section>
+
+        <section class="mode-view" id="guided" aria-labelledby="guided-title">
+            <p class="eyebrow">Follow the workflow</p>
+            <h2 id="guided-title">A guided walkthrough</h2>
+            <p>Think of a classification experiment as a sequence of decisions. Each step should leave you with something you can check before moving on.</p>
+            <article class="step">
+                <h3>1. Define the question and labels</h3>
+                <p>Decide what the map should distinguish and what counts as a reliable reference label. Check that the classes are meaningful for your application and that you have enough representative samples for each one.</p>
+            </article>
+            <article class="step">
+                <h3>2. Understand and prepare the imagery</h3>
+                <p>Identify the sensor, acquisition settings, product level, polarization channels, and any masks or metadata. Apply only preprocessing that fits that product; there is no single recipe that is right for every PolSAR dataset.</p>
+            </article>
+            <article class="step">
+                <h3>3. Choose a representation and baseline</h3>
+                <p>Start with a transparent feature set and a well-understood classifier. A baseline gives you a reference point before you add more complex features or deep-learning models.</p>
+            </article>
+            <article class="step">
+                <h3>4. Split data to test generalization</h3>
+                <p>Keep evaluation samples separate from training and model selection. When nearby pixels are highly related, a spatially separated test area can give a more realistic estimate than a random pixel split.</p>
+            </article>
+            <article class="step">
+                <h3>5. Evaluate, inspect, and report</h3>
+                <p>Report overall and per-class results, inspect the confusion matrix, and look at the map for spatial patterns in errors. Record the data split, preprocessing, features, model settings, and random seeds so the experiment can be repeated.</p>
+            </article>
+            <div class="key-idea">
+                <p><strong>Checkpoint:</strong> before trusting a high score, verify that no evaluation labels or nearby duplicate samples leaked into training or tuning.</p>
+            </div>
+        </section>
+
+        <section class="mode-view" id="research" aria-labelledby="research-title">
+            <p class="eyebrow">For a deeper read</p>
+            <h2 id="research-title">Research notes</h2>
+            <h3>What makes polarimetric data useful?</h3>
+            <p>Polarization describes the orientation of the electric field in a radar wave. A polarimetric acquisition measures combinations of transmitted and received polarizations. These channel relationships can carry information about scattering behavior, which is influenced by surface roughness, geometry, and material.</p>
+            <p>Researchers often work with complex-valued scattering measurements or derived covariance and coherency representations. These preserve relationships among channels that would be lost if each channel were treated as an unrelated scalar. The suitable representation depends on the sensor, data product, and scientific question.</p>
+            <h3>Why classification is not just model choice</h3>
+            <ul>
+                <li><strong>Preprocessing:</strong> calibration, filtering, terrain effects, and masking can affect features and labels. Document choices and check their impact rather than assuming one setup is universal.</li>
+                <li><strong>Class imbalance:</strong> a strong overall score can hide poor performance on rare classes. Include per-class measures such as precision, recall, or F1 alongside aggregate metrics.</li>
+                <li><strong>Spatial dependence:</strong> neighboring pixels often share information. A split that mixes nearby samples across train and test can overstate how well a model transfers to new areas.</li>
+                <li><strong>Baselines:</strong> compare added complexity against simpler classifiers and feature sets on identical splits. This makes improvements easier to interpret.</li>
+            </ul>
+            <h3>A compact reproducibility checklist</h3>
+            <ul class="checklist">
+                <li>Record sensor, acquisition, product, channels, and study area.</li>
+                <li>Describe preprocessing and how reference labels were created.</li>
+                <li>State the split strategy and keep test data out of model selection.</li>
+                <li>Report per-class results and inspect errors, not only one headline score.</li>
+                <li>Save model settings, code version, and random seeds where applicable.</li>
+            </ul>
+            <div class="key-idea">
+                <p>Use this guide as a starting framework, not a universal processing prescription. Adapt each decision to the data product and research question, and cite the methods and datasets used in your study.</p>
+            </div>
+        </section>
+    </main>
+
+    <footer>
+        <a href="/">Return to the research notes</a>
+    </footer>
+
+    <script>
+        const modeLinks = [...document.querySelectorAll("[data-mode]")];
+        const modeViews = [...document.querySelectorAll(".mode-view")];
+        const modeStatus = document.querySelector("#mode-status");
+        const modeNames = {
+            quick: "Quick overview",
+            guided: "Guided walkthrough",
+            research: "Research notes"
+        };
+
+        function setMode(mode) {
+            if (!modeNames[mode]) return;
+
+            for (const view of modeViews) {
+                view.hidden = view.id !== mode;
+            }
+            for (const link of modeLinks) {
+                if (link.dataset.mode === mode) {
+                    link.setAttribute("aria-current", "page");
+                } else {
+                    link.removeAttribute("aria-current");
+                }
+            }
+            modeStatus.textContent = `${modeNames[mode]} selected.`;
+        }
+
+        for (const link of modeLinks) {
+            link.addEventListener("click", (event) => {
+                event.preventDefault();
+                const mode = link.dataset.mode;
+                history.replaceState(null, "", `#${mode}`);
+                setMode(mode);
+            });
+        }
+
+        const initialMode = window.location.hash.slice(1);
+        setMode(modeNames[initialMode] ? initialMode : "quick");
+    </script>
+</body>
+</html>
