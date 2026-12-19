@@ -1,0 +1,1907 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Self-Reward Mechanisms in DRL for PolSAR Image Classification</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            navy: '#0A192F',
+            deepblue: '#0F294A',
+            royal: '#0052CC',
+            aqua: '#00B4D8',
+            mint: '#06D6A0',
+            amber: '#FFB703',
+            coral: '#FF5A5F',
+            manifold: '#7209B7',
+            ice: '#F0F6FC'
+          },
+          fontFamily: {
+            display: ['Space Grotesk', 'Inter', 'sans-serif'],
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace']
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      background-color: #F0F6FC;
+      color: #1E293B;
+      font-family: 'Inter', sans-serif;
+    }
+    .chart-container {
+      position: relative;
+      width: 100%;
+      max-width: 620px;
+      margin-left: auto;
+      margin-right: auto;
+      height: 300px;
+      max-height: 400px;
+    }
+    .chart-container-sm {
+      position: relative;
+      width: 100%;
+      max-width: 440px;
+      margin-left: auto;
+      margin-right: auto;
+      height: 260px;
+      max-height: 340px;
+    }
+    .chart-container-wide {
+      position: relative;
+      width: 100%;
+      max-width: 960px;
+      margin-left: auto;
+      margin-right: auto;
+      height: 330px;
+      max-height: 430px;
+    }
+    .plotly-container {
+      position: relative;
+      width: 100%;
+      max-width: 920px;
+      margin-left: auto;
+      margin-right: auto;
+      height: 390px;
+      max-height: 480px;
+    }
+    @media (min-width: 768px) {
+      .chart-container {
+        height: 350px;
+      }
+      .chart-container-sm {
+        height: 300px;
+      }
+      .chart-container-wide {
+        height: 380px;
+      }
+      .plotly-container {
+        height: 450px;
+      }
+    }
+    .hero-mesh {
+      background-color: #0A192F;
+      background-image:
+        radial-gradient(circle at 12% 20%, rgba(0, 180, 216, 0.28) 0%, transparent 45%),
+        radial-gradient(circle at 86% 18%, rgba(114, 9, 183, 0.30) 0%, transparent 42%),
+        radial-gradient(circle at 72% 88%, rgba(6, 214, 160, 0.20) 0%, transparent 45%),
+        linear-gradient(135deg, #0A192F 0%, #0F294A 52%, #0B2545 100%);
+    }
+    .nav-link.active {
+      background-color: #0052CC;
+      color: #FFFFFF;
+    }
+    .card-elevated {
+      background: #FFFFFF;
+      border: 1px solid #DCE7F5;
+      box-shadow: 0 4px 20px -4px rgba(10, 25, 47, 0.08), 0 1px 3px rgba(10, 25, 47, 0.05);
+    }
+    .range-slider {
+      accent-color: #0052CC;
+    }
+    .flow-arrow {
+      font-size: 1.5rem;
+      line-height: 1;
+      color: #00B4D8;
+      font-weight: 700;
+    }
+    .matrix-scroll::-webkit-scrollbar {
+      height: 6px;
+    }
+    .matrix-scroll::-webkit-scrollbar-thumb {
+      background: #94A3B8;
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-aqua/30 selection:text-navy">
+
+  <nav id="stickyNav" class="sticky top-0 z-50 bg-white/95 backdrop-blur border-b border-slate-200 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-14 gap-3">
+        <a href="#top" class="flex items-center gap-2 shrink-0">
+          <span class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-gradient-to-br from-royal to-aqua text-white font-display font-bold text-sm">◈</span>
+          <span class="font-display font-bold text-navy text-sm sm:text-base tracking-tight">PASR-PolSAR</span>
+        </a>
+        <div class="flex items-center gap-1 overflow-x-auto matrix-scroll py-1 text-xs font-medium text-slate-600">
+          <a href="#gap" class="nav-link px-2.5 py-1.5 rounded-full whitespace-nowrap hover:bg-slate-100 transition">1. Limits</a>
+          <a href="#taxonomy" class="nav-link px-2.5 py-1.5 rounded-full whitespace-nowrap hover:bg-slate-100 transition">2. Taxonomy</a>
+          <a href="#noisytv" class="nav-link px-2.5 py-1.5 rounded-full whitespace-nowrap hover:bg-slate-100 transition">3. Speckle Trap</a>
+          <a href="#architecture" class="nav-link px-2.5 py-1.5 rounded-full whitespace-nowrap hover:bg-slate-100 transition">4. Architecture</a>
+          <a href="#simulator" class="nav-link px-2.5 py-1.5 rounded-full whitespace-nowrap hover:bg-slate-100 transition">5. Simulator</a>
+          <a href="#paradigms" class="nav-link px-2.5 py-1.5 rounded-full whitespace-nowrap hover:bg-slate-100 transition">6. Benchmarks</a>
+          <a href="#curriculum" class="nav-link px-2.5 py-1.5 rounded-full whitespace-nowrap hover:bg-slate-100 transition">7. Curriculum</a>
+          <a href="#references" class="nav-link px-2.5 py-1.5 rounded-full whitespace-nowrap hover:bg-slate-100 transition">8. Refs</a>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <header id="top" class="hero-mesh text-white">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 md:py-20">
+      <div class="max-w-4xl">
+        <div class="inline-flex flex-wrap items-center gap-2 mb-5">
+          <span class="px-3 py-1 rounded-full text-xs font-mono font-semibold bg-aqua/20 text-aqua border border-aqua/40">POLSAR × DEEP RL</span>
+          <span class="px-3 py-1 rounded-full text-xs font-mono font-semibold bg-mint/20 text-mint border border-mint/40">SELF-REWARDING PARADIGMS</span>
+          <span class="px-3 py-1 rounded-full text-xs font-mono font-semibold bg-amber/20 text-amber border border-amber/40">RESEARCH BLUEPRINT</span>
+        </div>
+        <h1 class="font-display text-3xl sm:text-5xl font-bold leading-tight tracking-tight mb-5">
+          Self-Reward Mechanisms in <span class="text-aqua">Deep Reinforcement Learning</span> for PolSAR Image Classification
+        </h1>
+        <p class="text-slate-200 text-base sm:text-lg leading-relaxed max-w-3xl mb-8">
+          A research-grounded architectural synthesis connecting intrinsic, consistency-driven, and self-judging DRL rewards with complex Hermitian coherency physics, multiplicative speckle mitigation, and scarce-label remote sensing.
+        </p>
+        <div class="flex flex-wrap gap-3">
+          <a href="#architecture" class="px-5 py-2.5 rounded-lg bg-aqua text-navy font-semibold text-sm hover:bg-cyan-300 transition shadow-lg shadow-aqua/20">Explore PASR-PolSAR Design ↓</a>
+          <a href="#simulator" class="px-5 py-2.5 rounded-lg bg-white/10 border border-white/25 text-white font-semibold text-sm hover:bg-white/20 transition">Launch Reward Simulator ◈</a>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mt-12">
+        <div class="rounded-xl bg-white/10 backdrop-blur border border-white/15 p-5">
+          <div class="text-xs font-mono uppercase tracking-wider text-aqua mb-1">Polarimetric Space</div>
+          <div class="font-display text-2xl sm:text-3xl font-bold text-white">3×3 HPD</div>
+          <p class="text-xs text-slate-300 mt-1.5">Complex coherency matrix <strong>T<sub>3</sub></strong> encoding 9 real degrees of freedom &amp; phase</p>
+        </div>
+        <div class="rounded-xl bg-white/10 backdrop-blur border border-white/15 p-5">
+          <div class="text-xs font-mono uppercase tracking-wider text-mint mb-1">Self-Reward Families</div>
+          <div class="font-display text-2xl sm:text-3xl font-bold text-white">6 Pillars</div>
+          <p class="text-xs text-slate-300 mt-1.5">Curiosity, novelty, info gain, self-judge, SSL invariance &amp; hindsight</p>
+        </div>
+        <div class="rounded-xl bg-white/10 backdrop-blur border border-white/15 p-5">
+          <div class="text-xs font-mono uppercase tracking-wider text-amber mb-1">Label Reality</div>
+          <div class="font-display text-2xl sm:text-3xl font-bold text-white">1–5%</div>
+          <p class="text-xs text-slate-300 mt-1.5">Typical scarce training coverage leaving &gt;95% of scene unlabeled</p>
+        </div>
+        <div class="rounded-xl bg-white/10 backdrop-blur border border-white/15 p-5">
+          <div class="text-xs font-mono uppercase tracking-wider text-purple-300 mb-1">Literature Corpus</div>
+          <div class="font-display text-2xl sm:text-3xl font-bold text-white">22 Papers</div>
+          <p class="text-xs text-slate-300 mt-1.5">Spanning Wishart tests [2] to GNNs, ViTs, Mamba &amp; FMs [5–22]</p>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-16">
+
+    <section id="gap" class="scroll-mt-20 space-y-6">
+      <div class="border-l-4 border-royal pl-4">
+        <span class="text-xs font-mono font-semibold uppercase tracking-widest text-royal">Section 01 · Problem Framing</span>
+        <h2 class="font-display text-2xl sm:text-3xl font-bold text-navy mt-1">Why PolSAR Literature Motivates Self-Rewarding DRL</h2>
+      </div>
+      <p class="text-slate-700 leading-relaxed max-w-4xl">
+        Across the 22 analyzed PolSAR classification and change detection studies [1–22], progress has migrated steadily from parametric Wishart/Hotelling–Lawley tests toward graph neural networks, vision transformers, state-space models, and self-supervised frameworks. Yet four persistent bottlenecks remain unsolved: severe label scarcity and class skew, multiplicative speckle noise in heterogeneous clutter, distortion of complex Hermitian phase structure, and boundary error propagation. Standard single-step supervised models optimize static pixel losses, while naive single-step RL wrappers merely imitate cross-entropy with higher variance. <strong>Self-rewarding multi-step DRL</strong> addresses these limits by generating dense, physics-anchored feedback directly over unlabeled pixels while adaptively trading spatial context against edge precision.
+      </p>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div class="card-elevated rounded-xl p-6 flex flex-col">
+          <div class="flex items-start justify-between gap-2 mb-3">
+            <div>
+              <h3 class="font-display font-bold text-lg text-navy">Literature Corpus by Paradigm (n = 22)</h3>
+              <p class="text-xs text-slate-500 mt-0.5">Exact distribution of the 22 provided source studies [1–22]</p>
+            </div>
+            <span class="px-2 py-0.5 rounded bg-royal/10 text-royal text-[11px] font-mono font-semibold shrink-0">ACTUAL</span>
+          </div>
+          <div class="chart-container my-2">
+            <canvas id="corpusParadigmChart"></canvas>
+          </div>
+          <p class="text-sm text-slate-600 mt-3 border-t border-slate-100 pt-3">
+            <strong>Key takeaway:</strong> Self-supervised, semi-supervised, and change detection frameworks dominate recent research (12 of 22 studies), confirming that the field’s primary bottleneck is no longer raw backbone capacity—it is learning reliably without dense human labels.
+          </p>
+        </div>
+
+        <div class="card-elevated rounded-xl p-6 flex flex-col">
+          <div class="flex items-start justify-between gap-2 mb-3">
+            <div>
+              <h3 class="font-display font-bold text-lg text-navy">Publication Trajectory (2003–2026)</h3>
+              <p class="text-xs text-slate-500 mt-0.5">Rapid surge in 2024–2026 SSL, Mamba &amp; foundation surveys</p>
+            </div>
+            <span class="px-2 py-0.5 rounded bg-royal/10 text-royal text-[11px] font-mono font-semibold shrink-0">ACTUAL</span>
+          </div>
+          <div class="chart-container-sm my-2 flex items-center">
+            <canvas id="corpusYearChart"></canvas>
+          </div>
+          <p class="text-sm text-slate-600 mt-3 border-t border-slate-100 pt-3">
+            <strong>Key takeaway:</strong> Over 77% of the corpus (17 of 22 papers) appeared in 2024–2026, reflecting an intense pivot toward label-efficient representations, scattering decoupling [11], graph transformers [15], and SAR foundation models [20].
+          </p>
+        </div>
+
+        <div class="card-elevated rounded-xl p-6 md:col-span-2">
+          <div class="flex flex-wrap items-start justify-between gap-2 mb-3">
+            <div>
+              <h3 class="font-display font-bold text-lg text-navy">Conceptual Capability Profile vs. Core PolSAR Bottlenecks</h3>
+              <p class="text-xs text-slate-500 mt-0.5">Analytical assessment synthesizing structural strengths &amp; gaps (0 = weak, 10 = strong)</p>
+            </div>
+            <span class="px-2 py-0.5 rounded bg-amber/15 text-amber-800 text-[11px] font-mono font-semibold shrink-0">CONCEPTUAL</span>
+          </div>
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-center">
+            <div class="lg:col-span-2">
+              <div class="chart-container-wide">
+                <canvas id="capabilityRadarChart"></canvas>
+              </div>
+            </div>
+            <div class="space-y-3 text-sm text-slate-600">
+              <div class="p-3 rounded-lg bg-ice border border-slate-200">
+                <div class="font-semibold text-navy mb-1">Why Naive 1-Step DRL Fails</div>
+                <p>Mapping <em>action = class label</em> with binary 0/1 rewards ignores sequential context, amplifies gradient variance, and still depends entirely on dense labels.</p>
+              </div>
+              <div class="p-3 rounded-lg bg-mint/10 border border-mint/40">
+                <div class="font-semibold text-navy mb-1">Self-Rewarding DRL Advantage</div>
+                <p>Combining sequential glimpse/scale control with Wishart-aligned self-rewards unlocks strong speckle suppression, edge control, rare-class equity, and low-label autonomy simultaneously.</p>
+              </div>
+              <div class="p-3 rounded-lg bg-coral/10 border border-coral/30">
+                <div class="font-semibold text-navy mb-1">Remaining Trade-Off</div>
+                <p>Training complexity and reward stabilization require careful warm-starting and normalization compared to closed-form Wishart classifiers [2].</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="taxonomy" class="scroll-mt-20 space-y-6">
+      <div class="border-l-4 border-aqua pl-4">
+        <span class="text-xs font-mono font-semibold uppercase tracking-widest text-cyan-700">Section 02 · DRL Foundations</span>
+        <h2 class="font-display text-2xl sm:text-3xl font-bold text-navy mt-1">Six Pillars of Self-Reward Mechanisms in Deep RL</h2>
+      </div>
+      <p class="text-slate-700 leading-relaxed max-w-4xl">
+        In classical DRL, rewards come from an external environment oracle. In <strong>self-rewarding DRL</strong>, the agent synthesizes its own dense learning signal internally—either through intrinsic curiosity and information theory, through self-supervised representation alignment, or by acting as its own verifier/judge over rollouts. Understanding how each family behaves under stochastic observations is essential before porting it to radar imagery, because radar speckle fundamentally breaks several standard assumptions.
+      </p>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+        <div class="card-elevated rounded-xl p-5 border-t-4 border-t-coral flex flex-col">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-2xl">⚡</span>
+            <span class="text-[11px] font-mono px-2 py-0.5 rounded-full bg-coral/10 text-coral font-semibold">INTRINSIC</span>
+          </div>
+          <h3 class="font-display font-bold text-navy text-lg mb-1">1. Prediction-Error Curiosity</h3>
+          <div class="text-xs font-mono text-slate-500 mb-2">ICM · RND · Burda/Pathak</div>
+          <p class="text-sm text-slate-600 mb-3 flex-1">Rewards surprise via forward-dynamics latent error or distillation mismatch against a fixed random network.</p>
+          <div class="bg-slate-50 rounded-lg p-2.5 text-xs font-mono text-navy border border-slate-200 mb-2">r_cur = ‖f̂(s_{t+1}) − f(s_{t+1})‖²</div>
+          <div class="text-xs text-coral font-semibold">PolSAR Risk: Severe "Noisy-TV" failure on stochastic speckle.</div>
+        </div>
+
+        <div class="card-elevated rounded-xl p-5 border-t-4 border-t-amber flex flex-col">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-2xl">🧭</span>
+            <span class="text-[11px] font-mono px-2 py-0.5 rounded-full bg-amber/20 text-amber-800 font-semibold">MEMORY</span>
+          </div>
+          <h3 class="font-display font-bold text-navy text-lg mb-1">2. Episodic &amp; Lifelong Novelty</h3>
+          <div class="text-xs font-mono text-slate-500 mb-2">NGU · Pseudo-Counts · Go-Explore</div>
+          <p class="text-sm text-slate-600 mb-3 flex-1">Pairs episodic k-NN visit memory with modulated lifelong novelty so repeated states decay quickly in reward.</p>
+          <div class="bg-slate-50 rounded-lg p-2.5 text-xs font-mono text-navy border border-slate-200 mb-2">r_ngu = r_episodic · min(max(α_t, 1), L)</div>
+          <div class="text-xs text-mint font-semibold">PolSAR Fit: Good for scanning diverse unvisited terrain zones.</div>
+        </div>
+
+        <div class="card-elevated rounded-xl p-5 border-t-4 border-t-aqua flex flex-col">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-2xl">◐</span>
+            <span class="text-[11px] font-mono px-2 py-0.5 rounded-full bg-aqua/15 text-cyan-800 font-semibold">INFO THEORY</span>
+          </div>
+          <h3 class="font-display font-bold text-navy text-lg mb-1">3. Information Gain &amp; Disagreement</h3>
+          <div class="text-xs font-mono text-slate-500 mb-2">VIME · Ensemble Variance · PBRS</div>
+          <p class="text-sm text-slate-600 mb-3 flex-1">Rewards reduction in belief entropy or epistemic disagreement across multiple critics rather than raw pixel error.</p>
+          <div class="bg-slate-50 rounded-lg p-2.5 text-xs font-mono text-navy border border-slate-200 mb-2">r_ig = γΦ(b_{t+1}) − Φ(b_t), Φ = −H(b)</div>
+          <div class="text-xs text-mint font-semibold">PolSAR Fit: Separates learnable ambiguity from radar noise.</div>
+        </div>
+
+        <div class="card-elevated rounded-xl p-5 border-t-4 border-t-royal flex flex-col">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-2xl">⚖</span>
+            <span class="text-[11px] font-mono px-2 py-0.5 rounded-full bg-royal/10 text-royal font-semibold">SELF-JUDGE</span>
+          </div>
+          <h3 class="font-display font-bold text-navy text-lg mb-1">4. Self-Play &amp; Self-Judge Bootstrapping</h3>
+          <div class="text-xs font-mono text-slate-500 mb-2">SRLM · DPO/GRPO · AlphaZero</div>
+          <p class="text-sm text-slate-600 mb-3 flex-1">Policy generates candidate predictions/scales while an internal verifier or consensus ensemble ranks their quality.</p>
+          <div class="bg-slate-50 rounded-lg p-2.5 text-xs font-mono text-navy border border-slate-200 mb-2">A_i = (r_i − mean(r_G)) / (std(r_G) + ε)</div>
+          <div class="text-xs text-mint font-semibold">PolSAR Fit: Natural match for cross-scale &amp; Wishart verification.</div>
+        </div>
+
+        <div class="card-elevated rounded-xl p-5 border-t-4 border-t-manifold flex flex-col">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-2xl">⬡</span>
+            <span class="text-[11px] font-mono px-2 py-0.5 rounded-full bg-manifold/10 text-manifold font-semibold">SSL LATENT</span>
+          </div>
+          <h3 class="font-display font-bold text-navy text-lg mb-1">5. Self-Supervised View Rewards</h3>
+          <div class="text-xs font-mono text-slate-500 mb-2">BYOL · Contrastive · MAE · RIDE</div>
+          <p class="text-sm text-slate-600 mb-3 flex-1">Derives reward from multi-view invariance under domain-valid transformations or masked reconstruction fidelity.</p>
+          <div class="bg-slate-50 rounded-lg p-2.5 text-xs font-mono text-navy border border-slate-200 mb-2">r_aug = −KL(π(·|T₃) ∥ π(·|U(θ)T₃Uᴴ(θ)))</div>
+          <div class="text-xs text-mint font-semibold">PolSAR Fit: Polarimetric rotation invariance avoids RGB bias.</div>
+        </div>
+
+        <div class="card-elevated rounded-xl p-5 border-t-4 border-t-mint flex flex-col">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-2xl">↺</span>
+            <span class="text-[11px] font-mono px-2 py-0.5 rounded-full bg-mint/15 text-emerald-800 font-semibold">HINDSIGHT</span>
+          </div>
+          <h3 class="font-display font-bold text-navy text-lg mb-1">6. Goal-Relabeling &amp; Hindsight (HER)</h3>
+          <div class="text-xs font-mono text-slate-500 mb-2">HER · Self-Imitation Learning</div>
+          <p class="text-sm text-slate-600 mb-3 flex-1">Converts sparse failed trajectories into positive training signals by relabeling discovered goals or confident prototypes.</p>
+          <div class="bg-slate-50 rounded-lg p-2.5 text-xs font-mono text-navy border border-slate-200 mb-2">g′ = argmin_c d_LE(T_achieved, Σ_c)</div>
+          <div class="text-xs text-mint font-semibold">PolSAR Fit: Boosts sample use on rare/narrow land covers.</div>
+        </div>
+      </div>
+
+      <div class="card-elevated rounded-xl p-6">
+        <div class="flex flex-wrap items-start justify-between gap-2 mb-3">
+          <div>
+            <h3 class="font-display font-bold text-lg text-navy">Self-Reward Family Trade-Off Space for PolSAR</h3>
+            <p class="text-xs text-slate-500 mt-0.5">X: Label Independence · Y: Speckle / Noisy-TV Robustness · Bubble Size: Compute Overhead (0–10 analytical scale)</p>
+          </div>
+          <span class="px-2 py-0.5 rounded bg-amber/15 text-amber-800 text-[11px] font-mono font-semibold shrink-0">CONCEPTUAL</span>
+        </div>
+        <div class="chart-container-wide">
+          <canvas id="rewardLandscapeBubble"></canvas>
+        </div>
+        <div class="flex flex-wrap justify-center gap-3 mt-4 text-xs">
+          <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-slate-500"></span>Extrinsic 0/1 Baseline</span>
+          <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-coral"></span>ICM / RND Curiosity</span>
+          <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-amber"></span>NGU Episodic Novelty</span>
+          <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-aqua"></span>Epistemic Info Gain</span>
+          <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-royal"></span>Self-Judge / GRPO</span>
+          <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-manifold"></span>SSL View Consistency</span>
+          <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-mint"></span>Wishart-Anchored Hybrid</span>
+        </div>
+        <p class="text-sm text-slate-600 mt-4 border-t border-slate-100 pt-3">
+          <strong>Key takeaway:</strong> The upper-right quadrant—high label independence <em>and</em> high speckle robustness—is unattainable via naive prediction-error curiosity alone. Only <strong>SSL polarimetric view consistency</strong>, <strong>epistemic information gain</strong>, and <strong>physics-anchored self-judging</strong> stay reliable under multiplicative radar noise.
+        </p>
+      </div>
+
+      <div class="card-elevated rounded-xl overflow-hidden">
+        <div class="px-6 py-4 bg-navy text-white flex flex-wrap items-center justify-between gap-2">
+          <h3 class="font-display font-bold text-base sm:text-lg">Adaptation Matrix: From Generic RL Self-Rewards to PolSAR Equivalents</h3>
+          <span class="text-xs font-mono text-aqua">MAPPING GUIDE</span>
+        </div>
+        <div class="overflow-x-auto matrix-scroll">
+          <table class="w-full text-left text-sm border-collapse min-w-[760px]">
+            <thead class="bg-slate-100 text-slate-700 text-xs uppercase tracking-wider font-semibold">
+              <tr>
+                <th class="px-4 py-3 border-b border-slate-200">DRL Self-Reward</th>
+                <th class="px-4 py-3 border-b border-slate-200">Classic RL Failure Mode</th>
+                <th class="px-4 py-3 border-b border-slate-200">PolSAR-Adapted Design</th>
+                <th class="px-4 py-3 border-b border-slate-200">Radar Characteristic Leveraged</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-200 text-slate-600">
+              <tr class="hover:bg-ice/60">
+                <td class="px-4 py-3 font-semibold text-navy">ICM / RND Curiosity</td>
+                <td class="px-4 py-3">Stuck watching stochastic "Noisy TV" pixels</td>
+                <td class="px-4 py-3">Replace with <strong>epistemic ensemble variance</strong> gated by ENL</td>
+                <td class="px-4 py-3">Distinguishes speckle variance from boundary ambiguity</td>
+              </tr>
+              <tr class="hover:bg-ice/60">
+                <td class="px-4 py-3 font-semibold text-navy">Self-Consistency Voting</td>
+                <td class="px-4 py-3">Majority-class echo chamber / mode collapse</td>
+                <td class="px-4 py-3"><strong>Wishart-weighted</strong> &amp; rotation-augmented view agreement</td>
+                <td class="px-4 py-3">Unitary polarimetric orientation symmetry U(θ)</td>
+              </tr>
+              <tr class="hover:bg-ice/60">
+                <td class="px-4 py-3 font-semibold text-navy">LLM-as-a-Judge / Self-Play</td>
+                <td class="px-4 py-3">Reward hacking &amp; sycophantic self-scores</td>
+                <td class="px-4 py-3"><strong>Physics Judge</strong>: Log-Euclidean / H–ᾱ compatibility</td>
+                <td class="px-4 py-3">HPD Riemannian manifold &amp; Cloude–Pottier physics</td>
+              </tr>
+              <tr class="hover:bg-ice/60">
+                <td class="px-4 py-3 font-semibold text-navy">Spatial MRF / Agreement</td>
+                <td class="px-4 py-3">Erases small objects via isotropic blur</td>
+                <td class="px-4 py-3"><strong>Entropy-gated anisotropic</strong> consensus w_ij(T_i, T_j)</td>
+                <td class="px-4 py-3">Low-H corner reflectors vs. high-H forest canopy</td>
+              </tr>
+              <tr class="hover:bg-ice/60">
+                <td class="px-4 py-3 font-semibold text-navy">Hindsight (HER)</td>
+                <td class="px-4 py-3">Biased goal distribution in sparse arenas</td>
+                <td class="px-4 py-3">Inverse-frequency prototype &amp; scale-path relabeling</td>
+                <td class="px-4 py-3">Mitigates extreme oil-spill / linear-target skew [17]</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section id="noisytv" class="scroll-mt-20 space-y-6">
+      <div class="border-l-4 border-coral pl-4">
+        <span class="text-xs font-mono font-semibold uppercase tracking-widest text-coral">Section 03 · Critical Failure Analysis</span>
+        <h2 class="font-display text-2xl sm:text-3xl font-bold text-navy mt-1">The Speckle "Noisy-TV" Trap &amp; PolSAR Anti-Patterns</h2>
+      </div>
+      <p class="text-slate-700 leading-relaxed max-w-4xl">
+        Unlike deterministic video games or token sequences, coherent SAR imagery suffers from <strong>multiplicative complex speckle</strong>—every acquisition creates unique micro-fluctuations across rough soil, crops, ocean waves, and forest canopy even when the underlying land-cover class is identical. If you drop vanilla pixel-space curiosity into a PolSAR environment, the agent treats speckle randomness as infinite novelty and stalls inside high-entropy forest clutter instead of exploring informative class boundaries.
+      </p>
+
+      <div class="grid grid-cols-1 lg:grid-cols-5 gap-6">
+        <div class="card-elevated rounded-xl p-6 lg:col-span-3 flex flex-col">
+          <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
+            <div>
+              <h3 class="font-display font-bold text-lg text-navy">3D Self-Reward Surface Over Cloude–Pottier (H, ᾱ) Space</h3>
+              <p class="text-xs text-slate-500 mt-0.5">Interactive WebGL surface comparing naive curiosity vs. physics-regularized reward</p>
+            </div>
+            <div class="inline-flex rounded-lg bg-slate-100 p-1 text-xs font-semibold">
+              <button id="btnNaiveSurface" type="button" class="px-3 py-1.5 rounded-md bg-coral text-white shadow-sm transition">Naive ICM</button>
+              <button id="btnPhysicsSurface" type="button" class="px-3 py-1.5 rounded-md text-slate-600 hover:text-navy transition">Physics-Gated</button>
+            </div>
+          </div>
+          <div id="plotlyRewardSurface" class="plotly-container"></div>
+          <p id="surfaceCaption" class="text-sm text-slate-600 mt-3 border-t border-slate-100 pt-3">
+            <strong>Naive ICM View:</strong> Reward climbs sharply into high-entropy (H &gt; 0.75) stochastic speckle regions regardless of scattering mechanism—classic <em>Noisy-TV capture</em> where aleatoric radar variance hijacks policy gradients. Switch to <strong>Physics-Gated</strong> to see entropy suppression and mechanism peaks.
+          </p>
+        </div>
+
+        <div class="card-elevated rounded-xl p-6 lg:col-span-2 flex flex-col">
+          <div class="flex items-start justify-between gap-2 mb-3">
+            <div>
+              <h3 class="font-display font-bold text-lg text-navy">Reward Dynamics Under Heavy Speckle</h3>
+              <p class="text-xs text-slate-500 mt-0.5">Simulated useful-signal reward vs. noisy steps (ENL = 2)</p>
+            </div>
+            <span class="px-2 py-0.5 rounded bg-amber/15 text-amber-800 text-[11px] font-mono font-semibold shrink-0">SIMULATION</span>
+          </div>
+          <div class="chart-container flex-1">
+            <canvas id="noisyTvLineChart"></canvas>
+          </div>
+          <p class="text-sm text-slate-600 mt-3 border-t border-slate-100 pt-3">
+            <strong>Key takeaway:</strong> Epistemic disagreement coupled with entropy gating decays naturally once boundaries are resolved, while vanilla curiosity plateaus at artificially inflated noisy rewards.
+          </p>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="rounded-xl bg-white border-l-4 border-coral p-4 shadow-sm">
+          <div class="text-xs font-mono font-bold text-coral uppercase mb-1">Anti-Pattern 01</div>
+          <h4 class="font-display font-bold text-navy text-base mb-1">Speckle-as-Novelty</h4>
+          <p class="text-xs text-slate-600 leading-relaxed">Raw L2 forward-model error explodes inside rough forest canopies and waves, distracting the glimpse agent from actual class edges.</p>
+        </div>
+        <div class="rounded-xl bg-white border-l-4 border-amber p-4 shadow-sm">
+          <div class="text-xs font-mono font-bold text-amber-700 uppercase mb-1">Anti-Pattern 02</div>
+          <h4 class="font-display font-bold text-navy text-base mb-1">Echo-Chamber Collapse</h4>
+          <p class="text-xs text-slate-600 leading-relaxed">Over-weighted spatial or pseudo-label consistency collapses predictions to the dominant scene class (e.g., water or open field).</p>
+        </div>
+        <div class="rounded-xl bg-white border-l-4 border-manifold p-4 shadow-sm">
+          <div class="text-xs font-mono font-bold text-manifold uppercase mb-1">Anti-Pattern 03</div>
+          <h4 class="font-display font-bold text-navy text-base mb-1">Manifold Violation</h4>
+          <p class="text-xs text-slate-600 leading-relaxed">Adding Gaussian pixel noise or naive RGB flips violates Hermitian positive-definiteness (<strong>T<sub>3</sub> ≻ 0</strong>) and destroys off-diagonal phase.</p>
+        </div>
+        <div class="rounded-xl bg-white border-l-4 border-royal p-4 shadow-sm">
+          <div class="text-xs font-mono font-bold text-royal uppercase mb-1">Anti-Pattern 04</div>
+          <h4 class="font-display font-bold text-navy text-base mb-1">Boundary Erosion</h4>
+          <p class="text-xs text-slate-600 leading-relaxed">Isotropic neighborhood rewards smear deterministic urban corner reflectors, narrow bridges, and thin oil slicks into surrounding clutter.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="architecture" class="scroll-mt-20 space-y-6">
+      <div class="border-l-4 border-mint pl-4">
+        <span class="text-xs font-mono font-semibold uppercase tracking-widest text-emerald-700">Section 04 · Proposed Framework</span>
+        <h2 class="font-display text-2xl sm:text-3xl font-bold text-navy mt-1">PASR-PolSAR: Physics-Anchored Self-Rewarding POMDP</h2>
+      </div>
+      <p class="text-slate-700 leading-relaxed max-w-4xl">
+        Because speckle makes any single pixel observation partially observable, the optimal PolSAR DRL formulation is a <strong>multi-scale adaptive glimpse / refinement POMDP</strong> paired with five physics-native self-rewards. Rather than waiting on dense labels, the agent fuses a complex-valued HPD encoder with a recurrent or Mamba belief state, evaluates candidate scales via <strong>group-relative advantage normalization (GRPO)</strong>, and anchors its internal verifier on exponentially moving <strong>Log-Euclidean Wishart prototypes</strong> seeded from sparse labels.
+      </p>
+
+      <div class="card-elevated rounded-xl p-6">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-5">
+          <h3 class="font-display font-bold text-lg text-navy">End-to-End Self-Rewarding Architecture Flow</h3>
+          <span class="text-xs font-mono px-2.5 py-1 rounded-full bg-mint/15 text-emerald-800 font-semibold">HTML/CSS PIPELINE</span>
+        </div>
+
+        <div class="flex flex-col lg:flex-row items-stretch lg:items-center gap-3">
+          <div class="flex-1 rounded-xl bg-gradient-to-b from-ice to-white border-2 border-royal/30 p-4">
+            <div class="text-[11px] font-mono font-bold text-royal mb-1">STAGE 1 · INPUT</div>
+            <div class="font-display font-bold text-navy text-sm mb-2">Complex PolSAR Cube</div>
+            <ul class="text-xs text-slate-600 space-y-1">
+              <li>• 3×3 Coherency <strong>T<sub>3</sub></strong> (HPD)</li>
+              <li>• Cloude–Pottier <strong>H / A / ᾱ</strong></li>
+              <li>• Freeman–Durden powers</li>
+              <li>• Local ENL speckle map</li>
+            </ul>
+          </div>
+
+          <div class="flow-arrow text-center rotate-90 lg:rotate-0">→</div>
+
+          <div class="flex-1 rounded-xl bg-gradient-to-b from-purple-50 to-white border-2 border-manifold/30 p-4">
+            <div class="text-[11px] font-mono font-bold text-manifold mb-1">STAGE 2 · BELIEF</div>
+            <div class="font-display font-bold text-navy text-sm mb-2">Phase-Preserving Encoder</div>
+            <ul class="text-xs text-slate-600 space-y-1">
+              <li>• Complex-Valued CNN [7]</li>
+              <li>• Log-Euclidean layer log(T<sub>3</sub>)</li>
+              <li>• GRU / Mamba state <strong>b<sub>t</sub></strong> [12]</li>
+              <li>• Dual-head ensemble critic</li>
+            </ul>
+          </div>
+
+          <div class="flow-arrow text-center rotate-90 lg:rotate-0">→</div>
+
+          <div class="flex-1 rounded-xl bg-gradient-to-b from-cyan-50 to-white border-2 border-aqua/40 p-4">
+            <div class="text-[11px] font-mono font-bold text-cyan-700 mb-1">STAGE 3 · POLICY π<sub>θ</sub></div>
+            <div class="font-display font-bold text-navy text-sm mb-2">Hybrid Sequential Actions</div>
+            <ul class="text-xs text-slate-600 space-y-1">
+              <li>• <strong>Zoom Out:</strong> Denoise clutter</li>
+              <li>• <strong>Shift Glimpse:</strong> Avoid edges</li>
+              <li>• <strong>Refine Edge:</strong> Superpixel swap</li>
+              <li>• <strong>Terminate &amp; Classify</strong></li>
+            </ul>
+          </div>
+
+          <div class="flow-arrow text-center rotate-90 lg:rotate-0">→</div>
+
+          <div class="flex-1 rounded-xl bg-gradient-to-b from-emerald-50 to-white border-2 border-mint/50 p-4">
+            <div class="text-[11px] font-mono font-bold text-emerald-700 mb-1">STAGE 4 · SELF-REWARD</div>
+            <div class="font-display font-bold text-navy text-sm mb-2">5-Channel Reward Engine</div>
+            <ul class="text-xs text-slate-600 space-y-1">
+              <li>• r<sup>aug</sup> Rotation Consistency</li>
+              <li>• r<sup>phys</sup> Wishart / H–ᾱ Judge</li>
+              <li>• r<sup>sp</sup> Anisotropic Spatial</li>
+              <li>• r<sup>ig</sup> + r<sup>self</sup> GRPO / HER</li>
+            </ul>
+          </div>
+
+          <div class="flow-arrow text-center rotate-90 lg:rotate-0">→</div>
+
+          <div class="flex-1 rounded-xl bg-gradient-to-b from-amber-50 to-white border-2 border-amber/50 p-4">
+            <div class="text-[11px] font-mono font-bold text-amber-700 mb-1">STAGE 5 · UPDATE</div>
+            <div class="font-display font-bold text-navy text-sm mb-2">Anchored Optimization</div>
+            <ul class="text-xs text-slate-600 space-y-1">
+              <li>• Group-Norm PPO / GRPO</li>
+              <li>• EMA update of Σ<sub>c</sub> centroids</li>
+              <li>• Sparse-anchor R<sub>cls</sub> guardrail</li>
+              <li>• Rare-class buffer refresh</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="mt-4 rounded-lg bg-navy text-white px-4 py-3 flex flex-wrap items-center justify-center gap-2 text-xs font-mono">
+          <span class="text-aqua">↺ CLOSED-LOOP BOOTSTRAP:</span>
+          <span>Confident Low-Entropy Predictions</span>
+          <span class="text-mint">→</span>
+          <span>Verified by r<sup>phys</sup> &amp; Dual-Branch Judge</span>
+          <span class="text-mint">→</span>
+          <span>Soft EMA Update of Class Prototypes Σ<sub>c</sub> (Zero Unchecked Pseudo-Label Drift)</span>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div class="card-elevated rounded-xl p-5">
+          <div class="text-xs font-mono font-bold text-manifold uppercase mb-1">Term 1 · r<sup>aug</sup> (SSL Consistency)</div>
+          <h4 class="font-display font-bold text-navy mb-2">Polarimetric Symmetry Invariance</h4>
+          <div class="bg-slate-900 text-cyan-300 font-mono text-xs p-3 rounded-lg mb-2 overflow-x-auto">r<sup>aug</sup> = −JS( π(·|T<sub>3</sub>) ∥ π(·|U(θ)T<sub>3</sub>Uᴴ(θ)) )</div>
+          <p class="text-xs text-slate-600">Rewards prediction stability under <strong>physical orientation rotations</strong> and Wishart-preserving multi-look resampling instead of destructive RGB cropping.</p>
+        </div>
+
+        <div class="card-elevated rounded-xl p-5">
+          <div class="text-xs font-mono font-bold text-royal uppercase mb-1">Term 2 · r<sup>phys</sup> (Manifold Judge)</div>
+          <h4 class="font-display font-bold text-navy mb-2">Log-Euclidean Wishart Consistency</h4>
+          <div class="bg-slate-900 text-emerald-300 font-mono text-xs p-3 rounded-lg mb-2 overflow-x-auto">r<sup>phys</sup> = −(d<sub>LE</sub>(T<sub>i</sub>, Σ<sub>ĉ</sub>) − min<sub>k</sub> d<sub>LE</sub>) / τ + κ·C<sub>Hα</sub></div>
+          <p class="text-xs text-slate-600">Measures Riemannian distance ‖log T<sub>i</sub> − log Σ<sub>ĉ</sub>‖<sub>F</sub> without unstable matrix inversions, plus a Cloude–Pottier compatibility check C<sub>Hα</sub>.</p>
+        </div>
+
+        <div class="card-elevated rounded-xl p-5">
+          <div class="text-xs font-mono font-bold text-cyan-700 uppercase mb-1">Term 3 · r<sup>sp</sup> (Spatial Consensus)</div>
+          <h4 class="font-display font-bold text-navy mb-2">Entropy-Gated Anisotropic Agreement</h4>
+          <div class="bg-slate-900 text-cyan-300 font-mono text-xs p-3 rounded-lg mb-2 overflow-x-auto">r<sup>sp</sup> = g(H<sub>i</sub>) · Σ<sub>j∈N</sub> w<sub>ij</sub>·𝟙(ĉ<sub>j</sub>=ĉ) / Σ w<sub>ij</sub></div>
+          <p class="text-xs text-slate-600">Symmetric Wishart weights w<sub>ij</sub>=exp(−β·d<sub>sym-W</sub>) block cross-edge smoothing, while g(H<sub>i</sub>) boosts spatial voting inside high-entropy forests.</p>
+        </div>
+
+        <div class="card-elevated rounded-xl p-5">
+          <div class="text-xs font-mono font-bold text-amber-700 uppercase mb-1">Term 4 · r<sup>ig</sup> (Clean Curiosity)</div>
+          <h4 class="font-display font-bold text-navy mb-2">PBRS Epistemic Uncertainty Gain</h4>
+          <div class="bg-slate-900 text-amber-300 font-mono text-xs p-3 rounded-lg mb-2 overflow-x-auto">r<sup>ig</sup> = γ·Φ(b<sub>t+1</sub>) − Φ(b<sub>t</sub>) − c<sub>step</sub></div>
+          <p class="text-xs text-slate-600">Φ = −Var<sub>m</sub>[π<sub>m</sub>] tracks <strong>epistemic disagreement</strong> across critics (immune to speckle!), shaped as potential difference to preserve optimality.</p>
+        </div>
+
+        <div class="card-elevated rounded-xl p-5">
+          <div class="text-xs font-mono font-bold text-emerald-700 uppercase mb-1">Term 5 · r<sup>self</sup> (GRPO &amp; Rare HER)</div>
+          <h4 class="font-display font-bold text-navy mb-2">Cross-Scale Judge &amp; Group Norm</h4>
+          <div class="bg-slate-900 text-emerald-300 font-mono text-xs p-3 rounded-lg mb-2 overflow-x-auto">r<sup>self</sup> = ω<sub>ĉ</sub>·sim(h<sub>loc</sub>, h<sub>glob</sub>) · relabel<sub>HER</sub></div>
+          <p class="text-xs text-slate-600">A global Transformer/Mamba head verifies local CV-CNN glimpses, weighted by inverse class frequency ω<sub>ĉ</sub> ∝ N<sub>c</sub><sup>−α</sup> to rescue rare classes [17].</p>
+        </div>
+
+        <div class="rounded-xl p-5 bg-gradient-to-br from-navy via-deepblue to-royal text-white shadow-lg flex flex-col justify-between">
+          <div>
+            <div class="text-xs font-mono font-bold text-aqua uppercase mb-1">Total Step Objective</div>
+            <h4 class="font-display font-bold text-white mb-2">GRPO-Normalized Composite</h4>
+            <div class="bg-black/35 border border-white/15 font-mono text-[11px] p-3 rounded-lg leading-relaxed mb-2">
+              R<sub>t</sub> = λ<sub>cls</sub>R<sub>anc</sub> + λ<sub>aug</sub>r<sup>aug</sup> + λ<sub>phys</sub>r<sup>phys</sup><br>
+              &nbsp;&nbsp;&nbsp;+ λ<sub>sp</sub>r<sup>sp</sup> + λ<sub>ig</sub>r<sup>ig</sup> + λ<sub>self</sub>r<sup>self</sup><br>
+              Â<sub>t</sub> = (R<sub>t</sub> − μ<sub>G</sub>) / (σ<sub>G</sub> + 10<sup>−6</sup>)
+            </div>
+          </div>
+          <p class="text-xs text-slate-200">Group-relative normalization across G sampled scale trajectories removes cross-scene scale drift between bright urban reflectors and dark water.</p>
+        </div>
+      </div>
+
+      <div class="card-elevated rounded-xl p-6">
+        <div class="flex flex-wrap items-start justify-between gap-2 mb-3">
+          <div>
+            <h3 class="font-display font-bold text-lg text-navy">Effective Self-Reward Composition Across PolSAR Terrain Regimes</h3>
+            <p class="text-xs text-slate-500 mt-0.5">How each of the 5 self-reward channels dynamically dominates by scattering physics (normalized to 100%)</p>
+          </div>
+          <span class="px-2 py-0.5 rounded bg-amber/15 text-amber-800 text-[11px] font-mono font-semibold shrink-0">DESIGN PROFILE</span>
+        </div>
+        <div class="chart-container-wide">
+          <canvas id="terrainCompositionChart"></canvas>
+        </div>
+        <p class="text-sm text-slate-600 mt-3 border-t border-slate-100 pt-3">
+          <strong>Key takeaway:</strong> Self-rewards should never act statically across a heterogeneous SAR scene. High-entropy forests naturally allocate more weight to <strong>anisotropic spatial consensus</strong>, whereas sharp urban targets and rare oil spills rely heavily on <strong>Wishart/H–ᾱ physics</strong> and <strong>epistemic glimpse verification</strong>.
+        </p>
+      </div>
+    </section>
+
+    <section id="simulator" class="scroll-mt-20 space-y-6">
+      <div class="border-l-4 border-manifold pl-4">
+        <span class="text-xs font-mono font-semibold uppercase tracking-widest text-manifold">Section 05 · Interactive Sandbox</span>
+        <h2 class="font-display text-2xl sm:text-3xl font-bold text-navy mt-1">Self-Reward Weight &amp; PolSAR Terrain Simulator</h2>
+      </div>
+      <p class="text-slate-700 leading-relaxed max-w-4xl">
+        Explore how tuning the five self-reward multipliers and radar look count (ENL) shifts optimal agent actions and triggers or prevents classic reward-hacking failures. Select a terrain preset or move any slider below to inspect live action preferences and diagnostic risk scores.
+      </p>
+
+      <div class="card-elevated rounded-xl p-6 space-y-6">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="text-xs font-mono font-bold text-slate-500 uppercase mr-1">Terrain Preset:</span>
+          <button type="button" data-preset="water" class="preset-btn px-3 py-1.5 rounded-full text-xs font-semibold bg-royal text-white shadow-sm transition">Water (Low H)</button>
+          <button type="button" data-preset="urban" class="preset-btn px-3 py-1.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">Urban (Double-Bounce)</button>
+          <button type="button" data-preset="forest" class="preset-btn px-3 py-1.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">Forest (High H Volume)</button>
+          <button type="button" data-preset="boundary" class="preset-btn px-3 py-1.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">Crop / Road Boundary</button>
+          <button type="button" data-preset="rare" class="preset-btn px-3 py-1.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">Rare Target / Oil Spill</button>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          <div class="lg:col-span-5 space-y-4 bg-ice rounded-xl p-5 border border-slate-200">
+            <h3 class="font-display font-bold text-sm uppercase tracking-wider text-navy">Reward Multipliers &amp; Speckle Level</h3>
+
+            <div>
+              <div class="flex justify-between text-xs font-medium mb-1">
+                <span class="text-manifold">λ<sub>aug</sub> · Polarimetric Symmetry</span>
+                <span id="valAug" class="font-mono font-bold text-navy">0.60</span>
+              </div>
+              <input id="sliderAug" type="range" min="0" max="1.5" step="0.05" value="0.60" class="w-full range-slider">
+            </div>
+
+            <div>
+              <div class="flex justify-between text-xs font-medium mb-1">
+                <span class="text-royal">λ<sub>phys</sub> · Wishart / H–ᾱ Physics</span>
+                <span id="valPhys" class="font-mono font-bold text-navy">0.90</span>
+              </div>
+              <input id="sliderPhys" type="range" min="0" max="1.5" step="0.05" value="0.90" class="w-full range-slider">
+            </div>
+
+            <div>
+              <div class="flex justify-between text-xs font-medium mb-1">
+                <span class="text-cyan-700">λ<sub>sp</sub> · Anisotropic Spatial</span>
+                <span id="valSp" class="font-mono font-bold text-navy">0.45</span>
+              </div>
+              <input id="sliderSp" type="range" min="0" max="1.5" step="0.05" value="0.45" class="w-full range-slider">
+            </div>
+
+            <div>
+              <div class="flex justify-between text-xs font-medium mb-1">
+                <span class="text-amber-700">λ<sub>ig</sub> · Epistemic Info Gain</span>
+                <span id="valIg" class="font-mono font-bold text-navy">0.35</span>
+              </div>
+              <input id="sliderIg" type="range" min="0" max="1.5" step="0.05" value="0.35" class="w-full range-slider">
+            </div>
+
+            <div>
+              <div class="flex justify-between text-xs font-medium mb-1">
+                <span class="text-emerald-700">λ<sub>self</sub> · Self-Judge / GRPO-HER</span>
+                <span id="valSelf" class="font-mono font-bold text-navy">0.55</span>
+              </div>
+              <input id="sliderSelf" type="range" min="0" max="1.5" step="0.05" value="0.55" class="w-full range-slider">
+            </div>
+
+            <div class="pt-2 border-t border-slate-300">
+              <div class="flex justify-between text-xs font-medium mb-1">
+                <span class="text-coral">ENL · Effective Looks (Low = Heavy Speckle)</span>
+                <span id="valEnl" class="font-mono font-bold text-navy">4</span>
+              </div>
+              <input id="sliderEnl" type="range" min="1" max="16" step="1" value="4" class="w-full range-slider">
+            </div>
+          </div>
+
+          <div class="lg:col-span-7 space-y-4">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div class="bg-white border border-slate-200 rounded-xl p-4">
+                <h4 class="font-display font-bold text-sm text-navy mb-2">Expected Action Score</h4>
+                <div class="chart-container-sm" style="height:230px;">
+                  <canvas id="simActionChart"></canvas>
+                </div>
+              </div>
+              <div class="bg-white border border-slate-200 rounded-xl p-4">
+                <h4 class="font-display font-bold text-sm text-navy mb-2">Risk &amp; Efficiency Diagnostics</h4>
+                <div class="chart-container-sm" style="height:230px;">
+                  <canvas id="simRiskChart"></canvas>
+                </div>
+              </div>
+            </div>
+            <div id="simDiagnosticBox" class="rounded-xl p-4 bg-mint/10 border border-mint/40 text-sm text-navy">
+              <strong>Optimal Policy Check:</strong> Balanced reward configuration. Inspecting terrain physics cleanly without triggering spatial collapse or speckle drift.
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="paradigms" class="scroll-mt-20 space-y-6">
+      <div class="border-l-4 border-amber pl-4">
+        <span class="text-xs font-mono font-semibold uppercase tracking-widest text-amber-700">Section 06 · Algorithms &amp; Benchmarks</span>
+        <h2 class="font-display text-2xl sm:text-3xl font-bold text-navy mt-1">Scattering Feature Space, Optimizers &amp; Standard Datasets</h2>
+      </div>
+      <p class="text-slate-700 leading-relaxed max-w-4xl">
+        Pairing a self-reward signal with the wrong RL optimizer destabilizes training—especially over large full-scene SAR rasters. Below, an interactive 3D WebGL Cloude–Pottier scattering plot shows how optimal policy actions partition naturally across physical terrain regimes, followed by a comparison of modern RL optimizers and the canonical PolSAR benchmarks needed for rigorous validation.
+      </p>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div class="card-elevated rounded-xl p-6 lg:col-span-2">
+          <div class="flex flex-wrap items-start justify-between gap-2 mb-3">
+            <div>
+              <h3 class="font-display font-bold text-lg text-navy">3D Cloude–Pottier Scattering Space (H, ᾱ, A) &amp; Adaptive Policy Zones</h3>
+              <p class="text-xs text-slate-500 mt-0.5">Illustrative WebGL scatter of canonical terrain scattering signatures (drag to rotate, scroll to zoom)</p>
+            </div>
+            <span class="px-2 py-0.5 rounded bg-amber/15 text-amber-800 text-[11px] font-mono font-semibold shrink-0">THEORETICAL SIM</span>
+          </div>
+          <div id="plotlyScattering3D" class="plotly-container"></div>
+          <p class="text-sm text-slate-600 mt-3 border-t border-slate-100 pt-3">
+            <strong>Key takeaway:</strong> Because surface, double-bounce, and volume scatterers separate cleanly along <strong>Entropy (H)</strong>, <strong>Mean Alpha (ᾱ)</strong>, and <strong>Anisotropy (A)</strong>, anchoring r<sup>phys</sup> and action gating inside this 3D space prevents arbitrary policy drift and concentrates extra glimpse steps specifically where clusters overlap (crops &amp; mixed boundaries).
+          </p>
+        </div>
+
+        <div class="card-elevated rounded-xl p-6 lg:col-span-2">
+          <div class="flex flex-wrap items-start justify-between gap-2 mb-3">
+            <div>
+              <h3 class="font-display font-bold text-lg text-navy">DRL Optimizer Suitability for Self-Rewarding PolSAR</h3>
+              <p class="text-xs text-slate-500 mt-0.5">Analytical comparison across sample efficiency, hybrid actions, speckle gradient stability &amp; memory</p>
+            </div>
+            <span class="px-2 py-0.5 rounded bg-amber/15 text-amber-800 text-[11px] font-mono font-semibold shrink-0">ASSESSMENT</span>
+          </div>
+          <div class="chart-container-wide">
+            <canvas id="optimizerComparisonChart"></canvas>
+          </div>
+          <p class="text-sm text-slate-600 mt-3 border-t border-slate-100 pt-3">
+            <strong>Key takeaway:</strong> <strong>GRPO (Critic-Free Group Norm)</strong> stands out for large PolSAR scenes when sampling multiple glimpse scales per pixel—eliminating the heavy value-network memory cost and stabilizing bright-vs.-dark radar reward scales—while <strong>Recurrent PPO</strong> remains the most reliable default for multi-step sequential zoom trajectories.
+          </p>
+        </div>
+      </div>
+
+      <div class="card-elevated rounded-xl overflow-hidden">
+        <div class="px-6 py-4 bg-deepblue text-white flex flex-wrap items-center justify-between gap-2">
+          <h3 class="font-display font-bold text-base sm:text-lg">Canonical PolSAR Datasets &amp; Self-Reward Stress Tests</h3>
+          <span class="text-xs font-mono text-mint">BENCHMARK SUITE</span>
+        </div>
+        <div class="overflow-x-auto matrix-scroll">
+          <table class="w-full text-left text-sm border-collapse min-w-[760px]">
+            <thead class="bg-slate-100 text-slate-700 text-xs uppercase tracking-wider font-semibold">
+              <tr>
+                <th class="px-4 py-3 border-b border-slate-200">Dataset / Sensor</th>
+                <th class="px-4 py-3 border-b border-slate-200">Band &amp; Scale</th>
+                <th class="px-4 py-3 border-b border-slate-200">Classes</th>
+                <th class="px-4 py-3 border-b border-slate-200">Primary Self-Reward Stress Test</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-200 text-slate-600">
+              <tr class="hover:bg-ice/60">
+                <td class="px-4 py-3 font-semibold text-navy">AIRSAR Flevoland</td>
+                <td class="px-4 py-3 font-mono text-xs">L-band · 750×1024</td>
+                <td class="px-4 py-3">15 agricultural classes</td>
+                <td class="px-4 py-3">Fine inter-crop scattering similarity &amp; 1% few-shot label stability</td>
+              </tr>
+              <tr class="hover:bg-ice/60">
+                <td class="px-4 py-3 font-semibold text-navy">AIRSAR / RADARSAT-2 San Francisco</td>
+                <td class="px-4 py-3 font-mono text-xs">L / C-band · Multi-res</td>
+                <td class="px-4 py-3">5 major classes</td>
+                <td class="px-4 py-3">Sharp urban double-bounce vs. ocean surface &amp; park volume boundaries</td>
+              </tr>
+              <tr class="hover:bg-ice/60">
+                <td class="px-4 py-3 font-semibold text-navy">ESAR Oberpfaffenhofen</td>
+                <td class="px-4 py-3 font-mono text-xs">L-band · 1300×1200</td>
+                <td class="px-4 py-3">3 broad classes</td>
+                <td class="px-4 py-3">Heavy heterogeneous built-up clutter &amp; preventing over-smoothing</td>
+              </tr>
+              <tr class="hover:bg-ice/60">
+                <td class="px-4 py-3 font-semibold text-navy">RADARSAT-2 Flevoland</td>
+                <td class="px-4 py-3 font-mono text-xs">C-band · 1200×1400</td>
+                <td class="px-4 py-3">4 major classes</td>
+                <td class="px-4 py-3">Cross-band frequency transfer &amp; heavy woodland/crop speckle noise</td>
+              </tr>
+              <tr class="hover:bg-ice/60">
+                <td class="px-4 py-3 font-semibold text-navy">Open Small-Sample CD Sets [17]</td>
+                <td class="px-4 py-3 font-mono text-xs">Multi-temporal · C/L/X</td>
+                <td class="px-4 py-3">Imbalanced binary/multi</td>
+                <td class="px-4 py-3">Extreme rare-class skew &amp; false seasonal change suppression [18, 22]</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section id="curriculum" class="scroll-mt-20 space-y-6">
+      <div class="border-l-4 border-royal pl-4">
+        <span class="text-xs font-mono font-semibold uppercase tracking-widest text-royal">Section 07 · Engineering Protocol</span>
+        <h2 class="font-display text-2xl sm:text-3xl font-bold text-navy mt-1">4-Phase Training Curriculum &amp; Peer-Review Ablations</h2>
+      </div>
+      <p class="text-slate-700 leading-relaxed max-w-4xl">
+        Turning on all five self-rewards simultaneously from a randomly initialized encoder invites early echo-chamber collapse. Reliable convergence requires a <strong>phased annealing curriculum</strong>: warm-starting the complex-valued manifold encoder via self-supervised pretext tasks [9, 11, 12], anchoring initial class prototypes on sparse ground truth, progressively activating Wishart and spatial self-rewards, and finally deploying test-time adaptation without labels [20].
+      </p>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="card-elevated rounded-xl p-5 relative border-t-4 border-t-slate-500">
+          <div class="inline-flex items-center justify-center w-8 h-8 rounded-full bg-slate-800 text-white font-mono text-xs font-bold mb-3">P0</div>
+          <div class="text-[11px] font-mono text-slate-500 mb-1">EPOCHS 0–15 · PRETRAIN</div>
+          <h3 class="font-display font-bold text-navy text-base mb-2">Manifold Warm-Start</h3>
+          <p class="text-xs text-slate-600 leading-relaxed">Pretrain CV-CNN / HPD backbone using Masked Polarimetric Auto-Encoding [11] or SSL-MBC [9]. Initialize class Wishart centroids Σ<sub>c</sub> from sparse anchor pixels.</p>
+        </div>
+
+        <div class="card-elevated rounded-xl p-5 relative border-t-4 border-t-royal">
+          <div class="inline-flex items-center justify-center w-8 h-8 rounded-full bg-royal text-white font-mono text-xs font-bold mb-3">P1</div>
+          <div class="text-[11px] font-mono text-royal mb-1">EPOCHS 15–40 · ANCHOR</div>
+          <h3 class="font-display font-bold text-navy text-base mb-2">Sparse Supervised Boot</h3>
+          <p class="text-xs text-slate-600 leading-relaxed">Activate asymmetric anchor reward R<sub>anc</sub> + polarimetric rotation consistency r<sup>aug</sup>. Keep spatial voting muted until accuracy stabilizes.</p>
+        </div>
+
+        <div class="card-elevated rounded-xl p-5 relative border-t-4 border-t-mint">
+          <div class="inline-flex items-center justify-center w-8 h-8 rounded-full bg-mint text-navy font-mono text-xs font-bold mb-3">P2</div>
+          <div class="text-[11px] font-mono text-emerald-700 mb-1">EPOCHS 40–80 · ANNEAL</div>
+          <h3 class="font-display font-bold text-navy text-base mb-2">Self-Reward Ramp-Up</h3>
+          <p class="text-xs text-slate-600 leading-relaxed">Gradually ramp λ<sub>phys</sub>, λ<sub>sp</sub>, λ<sub>ig</sub>, and λ<sub>self</sub> with GRPO group norm and slow EMA updates of Σ<sub>c</sub>. Enforce minimum predicted class entropy floor.</p>
+        </div>
+
+        <div class="card-elevated rounded-xl p-5 relative border-t-4 border-t-manifold">
+          <div class="inline-flex items-center justify-center w-8 h-8 rounded-full bg-manifold text-white font-mono text-xs font-bold mb-3">P3</div>
+          <div class="text-[11px] font-mono text-manifold mb-1">EPOCHS 80–100+ · DEPLOY</div>
+          <h3 class="font-display font-bold text-navy text-base mb-2">Self-Critique &amp; Transfer</h3>
+          <p class="text-xs text-slate-600 leading-relaxed">Enable dual-branch Judge verification and test-time adaptation on unseen bands/scenes using only label-free r<sup>aug</sup> + r<sup>phys</sup> + r<sup>sp</sup> [20].</p>
+        </div>
+      </div>
+
+      <div class="card-elevated rounded-xl p-6">
+        <div class="flex flex-wrap items-start justify-between gap-2 mb-3">
+          <div>
+            <h3 class="font-display font-bold text-lg text-navy">Recommended Self-Reward Annealing Schedule (Epochs 0–100)</h3>
+            <p class="text-xs text-slate-500 mt-0.5">Smoothly hand off supervision from sparse anchors to physics-verified self-rewards without collapse</p>
+          </div>
+          <span class="px-2 py-0.5 rounded bg-mint/15 text-emerald-800 text-[11px] font-mono font-semibold shrink-0">SCHEDULE</span>
+        </div>
+        <div class="chart-container-wide">
+          <canvas id="annealingScheduleChart"></canvas>
+        </div>
+        <p class="text-sm text-slate-600 mt-3 border-t border-slate-100 pt-3">
+          <strong>Key takeaway:</strong> Notice the deliberate lag on <strong>Anisotropic Spatial Consensus (r<sup>sp</sup>)</strong>—starting it only after epoch 35 ensures neighboring pixels share physically grounded predictions rather than reinforcing noisy initialization artifacts.
+        </p>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div class="rounded-xl bg-white border border-slate-200 p-5 shadow-sm">
+          <div class="text-xs font-mono font-bold text-royal mb-1">VALIDATION CHECK 01</div>
+          <h4 class="font-display font-bold text-navy text-sm mb-1">Disjoint Spatial Splits</h4>
+          <p class="text-xs text-slate-600">Enforce block-separated train/test strips to eliminate spatial autocorrelation leakage typical of random patch splits [4, 21].</p>
+        </div>
+        <div class="rounded-xl bg-white border border-slate-200 p-5 shadow-sm">
+          <div class="text-xs font-mono font-bold text-coral mb-1">VALIDATION CHECK 02</div>
+          <h4 class="font-display font-bold text-navy text-sm mb-1">Synthetic Speckle Sweep</h4>
+          <p class="text-xs text-slate-600">Inject calibrated complex Wishart noise at ENL = 1, 2, 4, 8 to verify epistemic gating outperforms naive ICM/RND curiosity.</p>
+        </div>
+        <div class="rounded-xl bg-white border border-slate-200 p-5 shadow-sm">
+          <div class="text-xs font-mono font-bold text-mint mb-1">VALIDATION CHECK 03</div>
+          <h4 class="font-display font-bold text-navy text-sm mb-1">Leave-One-Reward-Out</h4>
+          <p class="text-xs text-slate-600">Ablate r<sup>aug</sup>, r<sup>phys</sup>, r<sup>sp</sup>, r<sup>ig</sup>, and r<sup>self</sup> individually reporting Macro-F1, Kappa, Minority Recall, and Boundary IoU.</p>
+        </div>
+        <div class="rounded-xl bg-white border border-slate-200 p-5 shadow-sm">
+          <div class="text-xs font-mono font-bold text-manifold mb-1">VALIDATION CHECK 04</div>
+          <h4 class="font-display font-bold text-navy text-sm mb-1">Cross-Band Zero-Label Adapt</h4>
+          <p class="text-xs text-slate-600">Train on L-band scene, adapt unsupervised to C-band scene via test-time self-rewards to test foundation-model transfer [20].</p>
+        </div>
+        <div class="rounded-xl bg-white border border-slate-200 p-5 shadow-sm">
+          <div class="text-xs font-mono font-bold text-amber-700 mb-1">VALIDATION CHECK 05</div>
+          <h4 class="font-display font-bold text-navy text-sm mb-1">Calibration &amp; Entropy Floor</h4>
+          <p class="text-xs text-slate-600">Log Expected Calibration Error (ECE), Brier score, and marginal class distribution KL to catch silent echo-chamber collapse early.</p>
+        </div>
+        <div class="rounded-xl bg-white border border-slate-200 p-5 shadow-sm">
+          <div class="text-xs font-mono font-bold text-cyan-700 mb-1">VALIDATION CHECK 06</div>
+          <h4 class="font-display font-bold text-navy text-sm mb-1">Compute &amp; Latency Budget</h4>
+          <p class="text-xs text-slate-600">Report FLOPs, GPU memory, mean glimpse steps per pixel, and full-scene inference latency alongside state-of-the-art GNN/Mamba baselines [5, 12].</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="references" class="scroll-mt-20 space-y-6">
+      <div class="border-l-4 border-aqua pl-4">
+        <span class="text-xs font-mono font-semibold uppercase tracking-widest text-cyan-700">Section 08 · Literature Grounding</span>
+        <h2 class="font-display text-2xl sm:text-3xl font-bold text-navy mt-1">Reference Corpus [1–22] &amp; Core DRL Foundations</h2>
+      </div>
+      <p class="text-slate-700 leading-relaxed max-w-4xl">
+        Filter the 22 user-provided PolSAR citations below by paradigm to inspect exact source grounding. Separately listed are the established DRL self-rewarding concepts (ICM, RND, NGU, VIME, HER, GRPO, Self-Rewarding LMs) integrated into the PASR-PolSAR blueprint.
+      </p>
+
+      <div class="card-elevated rounded-xl p-6 space-y-4">
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" data-ref-filter="all" class="ref-filter-btn px-3 py-1.5 rounded-full text-xs font-semibold bg-navy text-white transition">All (22)</button>
+          <button type="button" data-ref-filter="review" class="ref-filter-btn px-3 py-1.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">Reviews &amp; Surveys (5)</button>
+          <button type="button" data-ref-filter="stat" class="ref-filter-btn px-3 py-1.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">Classical Stats (2)</button>
+          <button type="button" data-ref-filter="sup" class="ref-filter-btn px-3 py-1.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">Sup. ViT / GNN (3)</button>
+          <button type="button" data-ref-filter="ssl" class="ref-filter-btn px-3 py-1.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">SSL / Few-Shot Cls (5)</button>
+          <button type="button" data-ref-filter="cd" class="ref-filter-btn px-3 py-1.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">Change Detection (7)</button>
+        </div>
+        <div id="refListContainer" class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs"></div>
+      </div>
+
+      <div class="rounded-xl bg-white border border-slate-200 p-5 text-xs text-slate-600 shadow-sm">
+        <div class="font-display font-bold text-navy text-sm mb-2">Foundational DRL Self-Reward Concepts Referenced</div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          <div><strong class="text-navy">Curiosity / Novelty:</strong> ICM (Pathak et al.), RND (Burda et al.), NGU (Badia et al.) — prediction error, distillation, and episodic memory.</div>
+          <div><strong class="text-navy">Info Theory &amp; Shaping:</strong> VIME (Houthooft et al.), Potential-Based Reward Shaping (Ng et al.) — optimal invariant shaping.</div>
+          <div><strong class="text-navy">Self-Judge &amp; Group Norm:</strong> Self-Rewarding LMs (Yuan et al.), GRPO (Shao et al.), AlphaZero self-play verification.</div>
+          <div><strong class="text-navy">Hindsight &amp; PolSAR RL:</strong> HER (Andrychowicz et al.), Spatial-Polarimetric RL (SPRL) &amp; imbalanced RL reward shaping.</div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="bg-navy text-slate-300 border-t border-slate-800 mt-10">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs">
+      <div>
+        <div class="font-display font-bold text-white text-sm">PASR-PolSAR Research Infographic</div>
+        <p class="text-slate-400 mt-1">Synthesized from literature corpus [1–22] and foundational self-rewarding DRL theory. Analytical/simulated curves are explicitly labeled.</p>
+      </div>
+      <div class="flex flex-wrap items-center gap-2 font-mono text-[11px]">
+        <span class="px-2.5 py-1 rounded bg-white/10 text-aqua">Canvas · Chart.js</span>
+        <span class="px-2.5 py-1 rounded bg-white/10 text-mint">WebGL · Plotly.js</span>
+        <span class="px-2.5 py-1 rounded bg-white/10 text-amber">Zero SVG · Zero Mermaid</span>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    const PALETTE = {
+      navy: '#0A192F',
+      deepblue: '#0F294A',
+      royal: '#0052CC',
+      aqua: '#00B4D8',
+      mint: '#06D6A0',
+      amber: '#FFB703',
+      coral: '#FF5A5F',
+      manifold: '#7209B7',
+      slate: '#64748B'
+    };
+
+    function wrapLabel(text, maxLen = 16) {
+      if (Array.isArray(text)) return text;
+      const str = String(text);
+      if (str.length <= maxLen) return str;
+      const words = str.split(' ');
+      const lines = [];
+      let current = '';
+      for (let i = 0; i < words.length; i++) {
+        const word = words[i];
+        if (!current) {
+          current = word;
+        } else if ((current + ' ' + word).length <= maxLen) {
+          current += ' ' + word;
+        } else {
+          lines.push(current);
+          current = word;
+        }
+      }
+      if (current) lines.push(current);
+      return lines;
+    }
+
+    const MANDATORY_TOOLTIP = {
+      callbacks: {
+        title: function(tooltipItems) {
+          const item = tooltipItems[0];
+          let label = item.chart.data.labels[item.dataIndex];
+          if (Array.isArray(label)) {
+            return label.join(' ');
+          } else {
+            return label;
+          }
+        }
+      }
+    };
+
+    Chart.defaults.font.family = "'Inter', sans-serif";
+    Chart.defaults.color = '#334155';
+
+    new Chart(document.getElementById('corpusParadigmChart'), {
+      type: 'bar',
+      data: {
+        labels: [
+          'Change Detection Unsup Semi SSL',
+          'Reviews and Surveys',
+          'SSL Semi-Sup Few-Shot Classif',
+          'Supervised ViT Complex and GNN',
+          'Classical Statistical Tests'
+        ].map(l => wrapLabel(l, 16)),
+        datasets: [{
+          label: 'Paper Count (n = 22)',
+          data: [7, 5, 5, 3, 2],
+          backgroundColor: [
+            PALETTE.royal,
+            PALETTE.aqua,
+            PALETTE.mint,
+            PALETTE.manifold,
+            PALETTE.amber
+          ],
+          borderRadius: 6,
+          borderSkipped: false
+        }]
+      },
+      options: {
+        indexAxis: 'y',
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { display: false },
+          tooltip: MANDATORY_TOOLTIP
+        },
+        scales: {
+          x: {
+            beginAtZero: true,
+            max: 8,
+            ticks: { stepSize: 1 },
+            grid: { color: '#E2E8F0' },
+            title: { display: true, text: 'Number of Studies', font: { size: 11, weight: '600' } }
+          },
+          y: {
+            grid: { display: false },
+            ticks: { font: { size: 11 } }
+          }
+        }
+      }
+    });
+
+    new Chart(document.getElementById('corpusYearChart'), {
+      type: 'doughnut',
+      data: {
+        labels: [
+          'Pre-2023 Foundations',
+          'Year 2023',
+          'Year 2024 Surge',
+          'Year 2025 Wave',
+          'Year 2026 Latest'
+        ].map(l => wrapLabel(l, 16)),
+        datasets: [{
+          data: [4, 1, 7, 6, 4],
+          backgroundColor: [
+            PALETTE.slate,
+            PALETTE.amber,
+            PALETTE.royal,
+            PALETTE.aqua,
+            PALETTE.mint
+          ],
+          borderColor: '#FFFFFF',
+          borderWidth: 3,
+          hoverOffset: 8
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        cutout: '58%',
+        plugins: {
+          legend: {
+            position: 'right',
+            labels: { boxWidth: 12, font: { size: 11 }, padding: 10 }
+          },
+          tooltip: MANDATORY_TOOLTIP
+        }
+      }
+    });
+
+    new Chart(document.getElementById('capabilityRadarChart'), {
+      type: 'radar',
+      data: {
+        labels: [
+          'Low-Label Autonomy',
+          'Speckle Robustness',
+          'Boundary Sharpness',
+          'Phase HPD Fidelity',
+          'Rare-Class Equity',
+          'Cross-Scene Transfer'
+        ].map(l => wrapLabel(l, 16)),
+        datasets: [
+          {
+            label: 'Classical Wishart [2]',
+            data: [7.5, 4.5, 4.0, 9.0, 4.5, 4.0],
+            borderColor: PALETTE.amber,
+            backgroundColor: 'rgba(255, 183, 3, 0.12)',
+            borderWidth: 2,
+            pointRadius: 3
+          },
+          {
+            label: 'Supervised ViT / CNN [6,7]',
+            data: [3.0, 6.5, 6.8, 6.5, 3.8, 4.8],
+            borderColor: PALETTE.royal,
+            backgroundColor: 'rgba(0, 82, 204, 0.12)',
+            borderWidth: 2,
+            pointRadius: 3
+          },
+          {
+            label: 'SSL / Few-Shot [8-12]',
+            data: [7.8, 7.2, 6.4, 7.0, 6.0, 6.8],
+            borderColor: PALETTE.manifold,
+            backgroundColor: 'rgba(114, 9, 183, 0.10)',
+            borderWidth: 2,
+            pointRadius: 3
+          },
+          {
+            label: 'Naive 1-Step DRL',
+            data: [3.5, 4.0, 4.5, 4.0, 7.0, 3.5],
+            borderColor: PALETTE.coral,
+            backgroundColor: 'rgba(255, 90, 95, 0.12)',
+            borderDash: [5, 4],
+            borderWidth: 2,
+            pointRadius: 3
+          },
+          {
+            label: 'PASR-PolSAR (Proposed)',
+            data: [8.8, 8.9, 8.7, 9.2, 8.8, 8.4],
+            borderColor: PALETTE.mint,
+            backgroundColor: 'rgba(6, 214, 160, 0.24)',
+            borderWidth: 3,
+            pointRadius: 4
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: {
+            position: 'bottom',
+            labels: { boxWidth: 12, font: { size: 11 }, padding: 12 }
+          },
+          tooltip: MANDATORY_TOOLTIP
+        },
+        scales: {
+          r: {
+            min: 0,
+            max: 10,
+            ticks: { stepSize: 2, backdropColor: 'transparent', font: { size: 10 } },
+            pointLabels: { font: { size: 11, weight: '600' }, color: '#1E293B' },
+            grid: { color: '#CBD5E1' },
+            angleLines: { color: '#CBD5E1' }
+          }
+        }
+      }
+    });
+
+    new Chart(document.getElementById('rewardLandscapeBubble'), {
+      type: 'bubble',
+      data: {
+        labels: [
+          'Extrinsic 0/1 Baseline',
+          'ICM and RND Curiosity',
+          'NGU Episodic Novelty',
+          'Epistemic Info Gain',
+          'Self-Judge and GRPO',
+          'SSL View Consistency',
+          'Wishart-Anchored Hybrid'
+        ].map(l => wrapLabel(l, 16)),
+        datasets: [{
+          label: 'Self-Reward Profile',
+          data: [
+            { x: 1.5, y: 5.5, r: 10 },
+            { x: 8.6, y: 2.0, r: 16 },
+            { x: 8.0, y: 4.8, r: 18 },
+            { x: 7.5, y: 7.8, r: 22 },
+            { x: 7.2, y: 8.2, r: 20 },
+            { x: 9.0, y: 8.0, r: 17 },
+            { x: 8.7, y: 9.3, r: 26 }
+          ],
+          backgroundColor: [
+            'rgba(100, 116, 139, 0.72)',
+            'rgba(255, 90, 95, 0.75)',
+            'rgba(255, 183, 3, 0.78)',
+            'rgba(0, 180, 216, 0.78)',
+            'rgba(0, 82, 204, 0.78)',
+            'rgba(114, 9, 183, 0.75)',
+            'rgba(6, 214, 160, 0.85)'
+          ],
+          borderColor: [
+            '#475569',
+            '#E11D48',
+            '#D97706',
+            '#0284C7',
+            '#003B99',
+            '#5B0892',
+            '#059669'
+          ],
+          borderWidth: 2
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { display: false },
+          tooltip: {
+            callbacks: {
+              title: function(tooltipItems) {
+                const item = tooltipItems[0];
+                let label = item.chart.data.labels[item.dataIndex];
+                if (Array.isArray(label)) {
+                  return label.join(' ');
+                } else {
+                  return label;
+                }
+              },
+              label: function(ctx) {
+                const d = ctx.raw;
+                return 'Label Indep: ' + d.x + '/10 | Speckle Robust: ' + d.y + '/10 | Rel. Compute: ' + d.r;
+              }
+            }
+          }
+        },
+        scales: {
+          x: {
+            min: 0,
+            max: 10.5,
+            title: { display: true, text: 'Label Independence (0 = Needs Full Labels, 10 = Autonomous)', font: { size: 11, weight: '600' } },
+            grid: { color: '#E2E8F0' }
+          },
+          y: {
+            min: 0,
+            max: 10.5,
+            title: { display: true, text: 'Speckle / Noisy-TV Robustness (0–10)', font: { size: 11, weight: '600' } },
+            grid: { color: '#E2E8F0' }
+          }
+        }
+      }
+    });
+
+    function buildSurfaceGrid(mode) {
+      const hSteps = [];
+      const aSteps = [];
+      const z = [];
+      for (let i = 0; i <= 24; i++) hSteps.push(Number((i / 24).toFixed(3)));
+      for (let j = 0; j <= 24; j++) aSteps.push(Number(((j / 24) * 90).toFixed(2)));
+      for (let j = 0; j < aSteps.length; j++) {
+        const row = [];
+        const alpha = aSteps[j];
+        for (let i = 0; i < hSteps.length; i++) {
+          const H = hSteps[i];
+          if (mode === 'naive') {
+            const speckleExplosion = 0.85 * Math.pow(H, 1.8) + 0.14 * Math.sin(alpha * 0.14) * H + 0.08 * Math.cos(H * 14 + alpha * 0.12);
+            row.push(Number(Math.max(0.02, speckleExplosion).toFixed(3)));
+          } else {
+            const surfacePeak = 0.92 * Math.exp(-Math.pow((H - 0.18) / 0.22, 2) - Math.pow((alpha - 16) / 14, 2));
+            const dihedralPeak = 0.96 * Math.exp(-Math.pow((H - 0.34) / 0.24, 2) - Math.pow((alpha - 68) / 15, 2));
+            const volumePeak = 0.72 * Math.exp(-Math.pow((H - 0.80) / 0.16, 2) - Math.pow((alpha - 45) / 12, 2));
+            const specklePenalty = -0.35 * Math.pow(Math.max(0, H - 0.84) / 0.16, 2);
+            const invalidCorner = (H < 0.2 && alpha > 75) || (H > 0.9 && (alpha < 25 || alpha > 72)) ? -0.18 : 0;
+            row.push(Number(Math.max(-0.2, surfacePeak + dihedralPeak + volumePeak + specklePenalty + invalidCorner).toFixed(3)));
+          }
+        }
+        z.push(row);
+      }
+      return { x: hSteps, y: aSteps, z: z };
+    }
+
+    function renderRewardSurface(mode) {
+      const g = buildSurfaceGrid(mode);
+      const colorscale = mode === 'naive'
+        ? [[0, '#0052CC'], [0.45, '#FFB703'], [1, '#FF2E43']]
+        : [[0, '#0F294A'], [0.35, '#0052CC'], [0.7, '#00B4D8'], [1, '#06D6A0']];
+
+      const trace = {
+        type: 'surface',
+        x: g.x,
+        y: g.y,
+        z: g.z,
+        colorscale: colorscale,
+        showscale: true,
+        colorbar: {
+          title: { text: 'R', side: 'top' },
+          thickness: 14,
+          len: 0.72,
+          tickfont: { size: 10, color: '#334155' }
+        },
+        hovertemplate: 'H: %{x:.2f}<br>ᾱ: %{y:.1f}°<br>Reward: %{z:.2f}<extra></extra>'
+      };
+
+      const layout = {
+        margin: { l: 0, r: 0, t: 10, b: 0 },
+        paper_bgcolor: 'rgba(0,0,0,0)',
+        scene: {
+          xaxis: { title: 'Entropy H', range: [0, 1], gridcolor: '#CBD5E1', tickfont: { size: 10 } },
+          yaxis: { title: 'Alpha ᾱ (°)', range: [0, 90], gridcolor: '#CBD5E1', tickfont: { size: 10 } },
+          zaxis: { title: 'Self-Reward', range: [-0.2, 1.15], gridcolor: '#CBD5E1', tickfont: { size: 10 } },
+          camera: { eye: { x: 1.45, y: -1.55, z: 0.95 } }
+        }
+      };
+
+      Plotly.react('plotlyRewardSurface', [trace], layout, { responsive: true, displayModeBar: false });
+    }
+
+    renderRewardSurface('naive');
+
+    const btnNaive = document.getElementById('btnNaiveSurface');
+    const btnPhys = document.getElementById('btnPhysicsSurface');
+    const surfaceCaption = document.getElementById('surfaceCaption');
+
+    btnNaive.addEventListener('click', function() {
+      btnNaive.className = 'px-3 py-1.5 rounded-md bg-coral text-white shadow-sm transition';
+      btnPhys.className = 'px-3 py-1.5 rounded-md text-slate-600 hover:text-navy transition';
+      surfaceCaption.innerHTML = '<strong>Naive ICM View:</strong> Reward climbs sharply into high-entropy (H &gt; 0.75) stochastic speckle regions regardless of scattering mechanism—classic <em>Noisy-TV capture</em> where aleatoric radar variance hijacks policy gradients.';
+      renderRewardSurface('naive');
+    });
+
+    btnPhys.addEventListener('click', function() {
+      btnPhys.className = 'px-3 py-1.5 rounded-md bg-mint text-navy shadow-sm transition';
+      btnNaive.className = 'px-3 py-1.5 rounded-md text-slate-600 hover:text-navy transition';
+      surfaceCaption.innerHTML = '<strong>Physics-Gated View:</strong> Uncontrollable speckle corners (H &gt; 0.88) are damped while clear reward peaks align with physically valid <em>Surface (Water)</em>, <em>Double-Bounce (Urban)</em>, and moderated <em>Volume (Forest)</em> regions.';
+      renderRewardSurface('physics');
+    });
+
+    new Chart(document.getElementById('noisyTvLineChart'), {
+      type: 'line',
+      data: {
+        labels: ['Step 0', 'Step 2', 'Step 4', 'Step 6', 'Step 8', 'Step 10', 'Step 12', 'Step 14', 'Step 16'].map(l => wrapLabel(l, 16)),
+        datasets: [
+          {
+            label: 'Naive ICM (Speckle Chase)',
+            data: [0.35, 0.72, 0.89, 0.94, 0.91, 0.95, 0.93, 0.96, 0.94],
+            borderColor: PALETTE.coral,
+            backgroundColor: 'rgba(255, 90, 95, 0.12)',
+            tension: 0.35,
+            fill: true,
+            borderWidth: 2.5
+          },
+          {
+            label: 'Epistemic Disagreement (Gated)',
+            data: [0.68, 0.61, 0.48, 0.34, 0.22, 0.14, 0.09, 0.06, 0.04],
+            borderColor: PALETTE.aqua,
+            backgroundColor: 'rgba(0, 180, 216, 0.12)',
+            tension: 0.35,
+            fill: true,
+            borderWidth: 2.5
+          },
+          {
+            label: 'Useful Boundary Reward',
+            data: [0.15, 0.32, 0.51, 0.68, 0.79, 0.85, 0.88, 0.90, 0.91],
+            borderColor: PALETTE.mint,
+            backgroundColor: 'transparent',
+            borderDash: [5, 4],
+            tension: 0.35,
+            borderWidth: 2.5
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 10 }, padding: 8 } },
+          tooltip: MANDATORY_TOOLTIP
+        },
+        scales: {
+          y: { min: 0, max: 1.05, grid: { color: '#E2E8F0' }, title: { display: true, text: 'Normalized Signal', font: { size: 11 } } },
+          x: { grid: { display: false }, ticks: { font: { size: 10 } } }
+        }
+      }
+    });
+
+    new Chart(document.getElementById('terrainCompositionChart'), {
+      type: 'bar',
+      data: {
+        labels: [
+          'Homogeneous Water',
+          'Urban Double-Bounce',
+          'Dense Forest Volume',
+          'Crop and Road Edge',
+          'Rare Target Oil Spill'
+        ].map(l => wrapLabel(l, 16)),
+        datasets: [
+          {
+            label: 'r_aug (Polarimetric Symmetry)',
+            data: [24, 22, 18, 17, 16],
+            backgroundColor: PALETTE.manifold
+          },
+          {
+            label: 'r_phys (Wishart / H-ᾱ Judge)',
+            data: [28, 36, 16, 23, 28],
+            backgroundColor: PALETTE.royal
+          },
+          {
+            label: 'r_sp (Anisotropic Spatial)',
+            data: [30, 10, 38, 14, 10],
+            backgroundColor: PALETTE.aqua
+          },
+          {
+            label: 'r_ig (Epistemic Info Gain)',
+            data: [8, 14, 14, 26, 20],
+            backgroundColor: PALETTE.amber
+          },
+          {
+            label: 'r_self (GRPO & Rare HER)',
+            data: [10, 18, 14, 20, 26],
+            backgroundColor: PALETTE.mint
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 }, padding: 10 } },
+          tooltip: MANDATORY_TOOLTIP
+        },
+        scales: {
+          x: { stacked: true, grid: { display: false } },
+          y: {
+            stacked: true,
+            max: 100,
+            grid: { color: '#E2E8F0' },
+            title: { display: true, text: 'Normalized Share of Self-Reward (%)', font: { size: 11, weight: '600' } }
+          }
+        }
+      }
+    });
+
+    const TERRAIN_PRESETS = {
+      water: { aug: 0.60, phys: 0.90, sp: 0.85, ig: 0.25, self: 0.40, enl: 4, H: 0.16, edge: 0.15, rare: 0.15 },
+      urban: { aug: 0.65, phys: 1.15, sp: 0.25, ig: 0.50, self: 0.70, enl: 6, H: 0.32, edge: 0.92, rare: 0.25 },
+      forest: { aug: 0.55, phys: 0.60, sp: 1.05, ig: 0.30, self: 0.45, enl: 2, H: 0.84, edge: 0.25, rare: 0.15 },
+      boundary: { aug: 0.55, phys: 0.85, sp: 0.35, ig: 0.95, self: 0.75, enl: 4, H: 0.55, edge: 0.95, rare: 0.30 },
+      rare: { aug: 0.50, phys: 1.00, sp: 0.20, ig: 0.80, self: 1.25, enl: 3, H: 0.42, edge: 0.80, rare: 0.95 }
+    };
+
+    let activePreset = 'water';
+
+    const sliderAug = document.getElementById('sliderAug');
+    const sliderPhys = document.getElementById('sliderPhys');
+    const sliderSp = document.getElementById('sliderSp');
+    const sliderIg = document.getElementById('sliderIg');
+    const sliderSelf = document.getElementById('sliderSelf');
+    const sliderEnl = document.getElementById('sliderEnl');
+
+    const simActionChart = new Chart(document.getElementById('simActionChart'), {
+      type: 'bar',
+      data: {
+        labels: ['Stay and Classify', 'Zoom Out Context', 'Edge-Aware Shift', 'Defer Flag Rare'].map(l => wrapLabel(l, 16)),
+        datasets: [{
+          label: 'Action Score',
+          data: [0.8, 0.5, 0.3, 0.2],
+          backgroundColor: [PALETTE.mint, PALETTE.aqua, PALETTE.royal, PALETTE.manifold],
+          borderRadius: 6
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { display: false },
+          tooltip: MANDATORY_TOOLTIP
+        },
+        scales: {
+          y: { min: 0, max: 1.0, grid: { color: '#E2E8F0' } },
+          x: { grid: { display: false }, ticks: { font: { size: 10 } } }
+        }
+      }
+    });
+
+    const simRiskChart = new Chart(document.getElementById('simRiskChart'), {
+      type: 'bar',
+      data: {
+        labels: ['Collapse Risk', 'Speckle Drift', 'Edge Blur Risk', 'Label Efficiency'].map(l => wrapLabel(l, 16)),
+        datasets: [{
+          label: 'Diagnostic (0–100)',
+          data: [20, 25, 15, 82],
+          backgroundColor: [PALETTE.coral, PALETTE.amber, PALETTE.coral, PALETTE.mint],
+          borderRadius: 6
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { display: false },
+          tooltip: MANDATORY_TOOLTIP
+        },
+        scales: {
+          y: { min: 0, max: 100, grid: { color: '#E2E8F0' } },
+          x: { grid: { display: false }, ticks: { font: { size: 10 } } }
+        }
+      }
+    });
+
+    function clamp(v, lo, hi) {
+      return Math.max(lo, Math.min(hi, v));
+    }
+
+    function updateSimulator() {
+      const aug = parseFloat(sliderAug.value);
+      const phys = parseFloat(sliderPhys.value);
+      const sp = parseFloat(sliderSp.value);
+      const ig = parseFloat(sliderIg.value);
+      const selfW = parseFloat(sliderSelf.value);
+      const enl = parseFloat(sliderEnl.value);
+
+      document.getElementById('valAug').textContent = aug.toFixed(2);
+      document.getElementById('valPhys').textContent = phys.toFixed(2);
+      document.getElementById('valSp').textContent = sp.toFixed(2);
+      document.getElementById('valIg').textContent = ig.toFixed(2);
+      document.getElementById('valSelf').textContent = selfW.toFixed(2);
+      document.getElementById('valEnl').textContent = enl.toFixed(0);
+
+      const p = TERRAIN_PRESETS[activePreset];
+      const noiseFactor = clamp(1 - (enl - 1) / 16, 0.12, 1.0);
+
+      const sStay = clamp(0.18 + 0.44 * phys * (1 - 0.35 * p.H) + 0.25 * aug * (1 - 0.2 * noiseFactor) - 0.18 * ig * p.H, 0.05, 0.98);
+      const sZoom = clamp(0.15 + 0.45 * sp * (0.4 + 0.7 * p.H) + 0.30 * ig * noiseFactor - 0.16 * p.edge * sp, 0.05, 0.98);
+      const sShift = clamp(0.12 + 0.48 * ig * p.edge + 0.32 * phys * p.edge + 0.15 * aug - 0.20 * sp * (1 - p.edge), 0.05, 0.98);
+      const sRare = clamp(0.08 + 0.56 * selfW * p.rare + 0.24 * phys * p.rare + 0.14 * ig - 0.15 * sp * p.rare, 0.05, 0.98);
+
+      simActionChart.data.datasets[0].data = [
+        Number(sStay.toFixed(2)),
+        Number(sZoom.toFixed(2)),
+        Number(sShift.toFixed(2)),
+        Number(sRare.toFixed(2))
+      ];
+      simActionChart.update();
+
+      const collapseRisk = clamp(Math.round(18 + 52 * Math.max(0, sp - 0.65 * phys) + 28 * Math.max(0, 0.4 - selfW) - 18 * aug * 0.5), 5, 98);
+      const speckleDrift = clamp(Math.round(12 + 58 * noiseFactor * Math.max(0.1, ig - 0.45 * phys) + 22 * p.H * noiseFactor * (1 - 0.4 * sp)), 5, 98);
+      const edgeBlur = clamp(Math.round(8 + 68 * p.edge * sp * clamp(1.1 - 0.45 * phys, 0.2, 1.1)), 5, 98);
+      const labelEff = clamp(Math.round(28 + 20 * phys + 18 * aug + 16 * selfW + 10 * Math.min(sp, 0.9) - 0.25 * collapseRisk - 0.15 * edgeBlur), 10, 97);
+
+      simRiskChart.data.datasets[0].data = [collapseRisk, speckleDrift, edgeBlur, labelEff];
+      simRiskChart.data.datasets[0].backgroundColor = [
+        collapseRisk > 55 ? PALETTE.coral : PALETTE.amber,
+        speckleDrift > 55 ? PALETTE.coral : PALETTE.aqua,
+        edgeBlur > 55 ? PALETTE.coral : PALETTE.amber,
+        labelEff >= 65 ? PALETTE.mint : PALETTE.royal
+      ];
+      simRiskChart.update();
+
+      const box = document.getElementById('simDiagnosticBox');
+      let msg = '';
+      let boxStyle = 'rounded-xl p-4 text-sm text-navy border ';
+      if (collapseRisk > 58) {
+        boxStyle += 'bg-coral/10 border-coral/40';
+        msg = '<strong>Warning — Echo-Chamber Collapse Risk (' + collapseRisk + '%):</strong> Spatial reward λ<sub>sp</sub> overwhelms physical anchoring λ<sub>phys</sub> and rare-class weighting λ<sub>self</sub>. Raise λ<sub>phys</sub> or enable an entropy floor.';
+      } else if (edgeBlur > 58) {
+        boxStyle += 'bg-amber/15 border-amber/50';
+        msg = '<strong>Caution — Boundary Erosion Risk (' + edgeBlur + '%):</strong> Strong spatial agreement on high-edge terrain blurs urban corners or narrow targets. Lower λ<sub>sp</sub> or increase Wishart edge decay β.';
+      } else if (speckleDrift > 58) {
+        boxStyle += 'bg-amber/15 border-amber/50';
+        msg = '<strong>Caution — Speckle / Noisy-TV Drift (' + speckleDrift + '%):</strong> High curiosity λ<sub>ig</sub> at low ENL (' + enl + ') risks chasing radar speckle. Ensure ensemble epistemic variance gating is active.';
+      } else {
+        boxStyle += 'bg-mint/10 border-mint/40';
+        msg = '<strong>Healthy Balance (Label Efficiency ' + labelEff + '%):</strong> Physics anchoring, symmetry invariance, and uncertainty signals work together safely for the <em>' + activePreset + '</em> scattering regime at ENL = ' + enl + '.';
+      }
+      box.className = boxStyle;
+      box.innerHTML = msg;
+    }
+
+    document.querySelectorAll('.preset-btn').forEach(function(btn) {
+      btn.addEventListener('click', function() {
+        document.querySelectorAll('.preset-btn').forEach(function(b) {
+          b.className = 'preset-btn px-3 py-1.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition';
+        });
+        btn.className = 'preset-btn px-3 py-1.5 rounded-full text-xs font-semibold bg-royal text-white shadow-sm transition';
+        activePreset = btn.getAttribute('data-preset');
+        const pr = TERRAIN_PRESETS[activePreset];
+        sliderAug.value = pr.aug;
+        sliderPhys.value = pr.phys;
+        sliderSp.value = pr.sp;
+        sliderIg.value = pr.ig;
+        sliderSelf.value = pr.self;
+        sliderEnl.value = pr.enl;
+        updateSimulator();
+      });
+    });
+
+    [sliderAug, sliderPhys, sliderSp, sliderIg, sliderSelf, sliderEnl].forEach(function(el) {
+      el.addEventListener('input', updateSimulator);
+    });
+
+    updateSimulator();
+
+    function seededRandom(seed) {
+      let s = seed;
+      return function() {
+        s = (s * 16807) % 2147483647;
+        return (s - 1) / 2147483646;
+      };
+    }
+
+    function genCluster(seed, n, hMu, hSd, aMu, aSd, anMu, anSd) {
+      const rand = seededRandom(seed);
+      const x = [], y = [], z = [];
+      for (let i = 0; i < n; i++) {
+        const u1 = Math.max(0.0001, rand());
+        const u2 = rand();
+        const g1 = Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
+        const g2 = Math.sqrt(-2 * Math.log(u1)) * Math.sin(2 * Math.PI * u2);
+        const u3 = Math.max(0.0001, rand());
+        const u4 = rand();
+        const g3 = Math.sqrt(-2 * Math.log(u3)) * Math.cos(2 * Math.PI * u4);
+        x.push(clamp(hMu + g1 * hSd, 0.02, 0.98));
+        y.push(clamp(aMu + g2 * aSd, 2, 88));
+        z.push(clamp(anMu + g3 * anSd, 0.02, 0.98));
+      }
+      return { x: x, y: y, z: z };
+    }
+
+    const cWater = genCluster(11, 55, 0.16, 0.06, 14, 5, 0.72, 0.10);
+    const cUrban = genCluster(23, 55, 0.34, 0.09, 68, 8, 0.60, 0.12);
+    const cForest = genCluster(37, 65, 0.83, 0.06, 45, 5, 0.18, 0.08);
+    const cCrop = genCluster(51, 60, 0.56, 0.10, 33, 8, 0.42, 0.10);
+    const cRare = genCluster(73, 28, 0.31, 0.07, 58, 6, 0.74, 0.08);
+
+    Plotly.newPlot('plotlyScattering3D', [
+      {
+        type: 'scatter3d',
+        mode: 'markers',
+        name: 'Water (Early Classify)',
+        x: cWater.x, y: cWater.y, z: cWater.z,
+        marker: { size: 4, color: PALETTE.aqua, opacity: 0.85 }
+      },
+      {
+        type: 'scatter3d',
+        mode: 'markers',
+        name: 'Urban (Edge Shift)',
+        x: cUrban.x, y: cUrban.y, z: cUrban.z,
+        marker: { size: 4.5, color: PALETTE.coral, opacity: 0.88 }
+      },
+      {
+        type: 'scatter3d',
+        mode: 'markers',
+        name: 'Forest (Zoom Out)',
+        x: cForest.x, y: cForest.y, z: cForest.z,
+        marker: { size: 4, color: PALETTE.mint, opacity: 0.85 }
+      },
+      {
+        type: 'scatter3d',
+        mode: 'markers',
+        name: 'Crops (Multi-Step)',
+        x: cCrop.x, y: cCrop.y, z: cCrop.z,
+        marker: { size: 4, color: PALETTE.amber, opacity: 0.85 }
+      },
+      {
+        type: 'scatter3d',
+        mode: 'markers',
+        name: 'Rare Target (HER Boost)',
+        x: cRare.x, y: cRare.y, z: cRare.z,
+        marker: { size: 5.5, color: PALETTE.manifold, symbol: 'diamond', opacity: 0.95 }
+      }
+    ], {
+      margin: { l: 0, r: 0, t: 10, b: 0 },
+      paper_bgcolor: 'rgba(0,0,0,0)',
+      legend: { orientation: 'h', y: -0.05, font: { size: 11 } },
+      scene: {
+        xaxis: { title: 'Entropy H', range: [0, 1], gridcolor: '#CBD5E1' },
+        yaxis: { title: 'Mean Alpha ᾱ (°)', range: [0, 90], gridcolor: '#CBD5E1' },
+        zaxis: { title: 'Anisotropy A', range: [0, 1], gridcolor: '#CBD5E1' },
+        camera: { eye: { x: 1.55, y: 1.4, z: 0.9 } }
+      }
+    }, { responsive: true, displayModeBar: false });
+
+    new Chart(document.getElementById('optimizerComparisonChart'), {
+      type: 'bar',
+      data: {
+        labels: [
+          'GRPO Group-Norm',
+          'Recurrent PPO',
+          'SAC MaxEnt',
+          'Dueling DDQN PER',
+          'MCTS Self-Play'
+        ].map(l => wrapLabel(l, 16)),
+        datasets: [
+          {
+            label: 'Sample Efficiency',
+            data: [8.0, 6.8, 8.2, 7.6, 8.6],
+            backgroundColor: PALETTE.royal
+          },
+          {
+            label: 'Hybrid Action Support',
+            data: [8.4, 9.2, 7.4, 5.2, 7.8],
+            backgroundColor: PALETTE.aqua
+          },
+          {
+            label: 'Speckle Gradient Stability',
+            data: [9.0, 8.5, 7.8, 6.2, 8.0],
+            backgroundColor: PALETTE.mint
+          },
+          {
+            label: 'GPU Memory Efficiency',
+            data: [9.2, 7.2, 6.8, 7.4, 4.5],
+            backgroundColor: PALETTE.amber
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 }, padding: 12 } },
+          tooltip: MANDATORY_TOOLTIP
+        },
+        scales: {
+          y: { min: 0, max: 10, grid: { color: '#E2E8F0' }, title: { display: true, text: 'Suitability Rating (0–10)', font: { size: 11, weight: '600' } } },
+          x: { grid: { display: false } }
+        }
+      }
+    });
+
+    const epochs = ['Ep 0', 'Ep 10', 'Ep 20', 'Ep 30', 'Ep 40', 'Ep 50', 'Ep 60', 'Ep 70', 'Ep 80', 'Ep 90', 'Ep 100'];
+    new Chart(document.getElementById('annealingScheduleChart'), {
+      type: 'line',
+      data: {
+        labels: epochs.map(l => wrapLabel(l, 16)),
+        datasets: [
+          {
+            label: 'λ_cls Sparse Anchor',
+            data: [1.0, 1.0, 0.95, 0.85, 0.72, 0.60, 0.50, 0.45, 0.40, 0.35, 0.30],
+            borderColor: PALETTE.slate,
+            borderDash: [6, 4],
+            tension: 0.3,
+            borderWidth: 2.5
+          },
+          {
+            label: 'λ_aug Polarimetric Symmetry',
+            data: [0.20, 0.40, 0.65, 0.78, 0.82, 0.82, 0.80, 0.78, 0.75, 0.75, 0.75],
+            borderColor: PALETTE.manifold,
+            tension: 0.35,
+            borderWidth: 2.5
+          },
+          {
+            label: 'λ_phys Wishart / H-ᾱ Judge',
+            data: [0.0, 0.05, 0.20, 0.42, 0.68, 0.85, 0.92, 0.95, 0.95, 0.95, 0.95],
+            borderColor: PALETTE.royal,
+            tension: 0.35,
+            borderWidth: 3
+          },
+          {
+            label: 'λ_sp Anisotropic Spatial',
+            data: [0.0, 0.0, 0.0, 0.08, 0.25, 0.48, 0.65, 0.72, 0.75, 0.75, 0.75],
+            borderColor: PALETTE.aqua,
+            tension: 0.35,
+            borderWidth: 2.5
+          },
+          {
+            label: 'λ_ig Epistemic Curiosity',
+            data: [0.0, 0.15, 0.35, 0.50, 0.55, 0.48, 0.38, 0.28, 0.20, 0.15, 0.12],
+            borderColor: PALETTE.amber,
+            tension: 0.35,
+            borderWidth: 2.5
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 }, padding: 10 } },
+          tooltip: MANDATORY_TOOLTIP
+        },
+        scales: {
+          y: { min: 0, max: 1.08, grid: { color: '#E2E8F0' }, title: { display: true, text: 'Normalized Weight Schedule', font: { size: 11, weight: '600' } } },
+          x: { grid: { display: false } }
+        }
+      }
+    });
+
+    const REFERENCES = [
+      { id: 1, cat: 'review', year: 2024, text: 'Y. Li et al., “Review of the studies on remote sensing classification based on polarimetric SAR,” J. Remote Sens.' },
+      { id: 2, cat: 'stat', year: 2003, text: 'K. Conradsen et al., “Test statistic in the complex Wishart distribution for PolSAR change detection,” IEEE TGRS.' },
+      { id: 3, cat: 'stat', year: 2016, text: 'V. Akbari et al., “PolSAR change detection with the complex Hotelling–Lawley trace statistic,” IEEE TGRS.' },
+      { id: 4, cat: 'review', year: 2024, text: 'H. Bi et al., “Overview of deep learning algorithms for PolSAR image classification,” Chinese Sci. Bull.' },
+      { id: 5, cat: 'sup', year: 2026, text: 'M. Imani, “Superpixel-based graph convolutional neural network for PolSAR image classification,” Sci. Rep.' },
+      { id: 6, cat: 'sup', year: 2022, text: 'H. Dong et al., “Exploring vision transformers for polarimetric SAR image classification,” IEEE TGRS.' },
+      { id: 7, cat: 'sup', year: 2025, text: 'M. Q. Alkhatib, “Complex-valued multiscale attention vision transformer (CV-MsAtViT),” Int. J. Appl. Earth Obs.' },
+      { id: 8, cat: 'ssl', year: 2022, text: 'W. Zhang et al., “Exploring PolSAR representation via SSL and few-shot classification,” IEEE GRSL.' },
+      { id: 9, cat: 'ssl', year: 2025, text: 'W. Li et al., “SSL-MBC: Self-supervised learning with multibranch consistency for few-shot PolSAR,” IEEE JSTARS.' },
+      { id: 10, cat: 'ssl', year: 2025, text: 'W. Hua et al., “Semi-supervised hybrid contrastive learning for PolSAR image classification,” Knowl.-Based Syst.' },
+      { id: 11, cat: 'ssl', year: 2025, text: 'J. Geng et al., “Masked auto-encoding and scatter-decoupling transformer for PolSAR,” Pattern Recognit.' },
+      { id: 12, cat: 'ssl', year: 2025, text: 'Z. Kuang et al., “ECP-Mamba: Efficient multiscale SSL contrastive learning with state space model,” IEEE TGRS.' },
+      { id: 13, cat: 'cd', year: 2023, text: 'Z. Yang et al., “Unsupervised CD in PolSAR using siamese graph-context attention network,” Int. J. Appl. Earth Obs.' },
+      { id: 14, cat: 'cd', year: 2024, text: 'D. Xu et al., “Dual attention-based global-local feature extraction network for unsupervised PolSAR CD,” IEEE JSTARS.' },
+      { id: 15, cat: 'cd', year: 2025, text: 'D. Xu et al., “Statistic-guided difference enhancement graph transformer for PolSAR CD,” IEEE TCSVT.' },
+      { id: 16, cat: 'cd', year: 2024, text: 'Y. Liu et al., “Matrix factorization and adaptive propagation for PolSAR change detection,” Proc. IGARSS.' },
+      { id: 17, cat: 'cd', year: 2026, text: 'B. Shen et al., “Change proportion-driven small-sample learning and open-source dataset for PolSAR CD,” IEEE JSTARS.' },
+      { id: 18, cat: 'cd', year: 2024, text: 'H. Li et al., “CausalCD: Causal graph contrastive learning for self-supervised SAR CD,” IEEE TGRS.' },
+      { id: 19, cat: 'cd', year: 2024, text: 'H. Li et al., “Semi-supervised SAR CD via complex-valued graph contrastive learning,” IEEE GRSL.' },
+      { id: 20, cat: 'review', year: 2026, text: 'Y. Hou et al., “SAR foundation models: Comprehensive review of data, models, and applications,” Sci. China Inf. Sci.' },
+      { id: 21, cat: 'review', year: 2024, text: 'N. Wang et al., “A survey on deep learning for few-shot PolSAR image classification,” Remote Sensing.' },
+      { id: 22, cat: 'review', year: 2026, text: 'Y. Liu et al., “Review of bitemporal change detection using SAR imagery,” Natl. Remote Sens. Bull.' }
+    ];
+
+    const CAT_BADGE = {
+      review: { label: 'REVIEW', cls: 'bg-aqua/15 text-cyan-800' },
+      stat: { label: 'STATS', cls: 'bg-amber/20 text-amber-800' },
+      sup: { label: 'SUP DL', cls: 'bg-manifold/10 text-manifold' },
+      ssl: { label: 'SSL / FS', cls: 'bg-mint/15 text-emerald-800' },
+      cd: { label: 'CHANGE DET', cls: 'bg-royal/10 text-royal' }
+    };
+
+    function renderReferences(filter) {
+      const container = document.getElementById('refListContainer');
+      const items = filter === 'all' ? REFERENCES : REFERENCES.filter(r => r.cat === filter);
+      container.innerHTML = items.map(function(r) {
+        const b = CAT_BADGE[r.cat];
+        return '<div class="rounded-lg bg-ice border border-slate-200 p-3 flex items-start gap-2.5">' +
+          '<span class="font-mono font-bold text-navy shrink-0">[' + r.id + ']</span>' +
+          '<div class="flex-1">' +
+            '<div class="flex items-center gap-2 mb-1">' +
+              '<span class="px-1.5 py-0.5 rounded text-[10px] font-mono font-semibold ' + b.cls + '">' + b.label + '</span>' +
+              '<span class="text-[10px] font-mono text-slate-400">' + r.year + '</span>' +
+            '</div>' +
+            '<p class="text-slate-700 leading-snug">' + r.text + '</p>' +
+          '</div>' +
+        '</div>';
+      }).join('');
+    }
+
+    renderReferences('all');
+
+    document.querySelectorAll('.ref-filter-btn').forEach(function(btn) {
+      btn.addEventListener('click', function() {
+        document.querySelectorAll('.ref-filter-btn').forEach(function(b) {
+          b.className = 'ref-filter-btn px-3 py-1.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition';
+        });
+        btn.className = 'ref-filter-btn px-3 py-1.5 rounded-full text-xs font-semibold bg-navy text-white transition';
+        renderReferences(btn.getAttribute('data-ref-filter'));
+      });
+    });
+
+    const navLinks = document.querySelectorAll('.nav-link');
+    const sections = document.querySelectorAll('main section[id]');
+    const observer = new IntersectionObserver(function(entries) {
+      entries.forEach(function(entry) {
+        if (entry.isIntersecting) {
+          const id = entry.target.getAttribute('id');
+          navLinks.forEach(function(link) {
+            if (link.getAttribute('href') === '#' + id) {
+              link.classList.add('active');
+            } else {
+              link.classList.remove('active');
+            }
+          });
+        }
+      });
+    }, { rootMargin: '-25% 0px -65% 0px' });
+
+    sections.forEach(function(sec) { observer.observe(sec); });
+
+    window.addEventListener('resize', function() {
+      const p1 = document.getElementById('plotlyRewardSurface');
+      const p2 = document.getElementById('plotlyScattering3D');
+      if (p1) Plotly.Plots.resize(p1);
+      if (p2) Plotly.Plots.resize(p2);
+    });
+  </script>
+</body>
+</html>
