@@ -90,6 +90,45 @@
         nav { display: flex; align-items: center; gap: 1.25rem; }
         nav a { color: var(--muted); font-size: .94rem; text-decoration: none; }
         nav a:hover, nav a[aria-current="page"] { color: var(--accent); }
+        .nav-dropdown { position: relative; }
+        .nav-dropdown > summary {
+            color: var(--muted);
+            font-size: .94rem;
+            cursor: pointer;
+            list-style: none;
+        }
+        .nav-dropdown > summary::-webkit-details-marker { display: none; }
+        .nav-dropdown > summary::after {
+            display: inline-block;
+            margin-left: .4rem;
+            border: .28rem solid transparent;
+            border-top-color: currentColor;
+            content: "";
+            transform: translateY(.15rem);
+        }
+        .nav-dropdown[open] > summary, .nav-dropdown > summary:hover { color: var(--accent); }
+        .dropdown-menu {
+            position: absolute;
+            top: calc(100% + .65rem);
+            right: 0;
+            z-index: 3;
+            display: grid;
+            min-width: 235px;
+            gap: .15rem;
+            padding: .45rem;
+            border: 1px solid var(--line);
+            border-radius: .75rem;
+            background: var(--surface);
+            box-shadow: var(--shadow);
+        }
+        .dropdown-menu a {
+            padding: .55rem .65rem;
+            border-radius: .45rem;
+        }
+        .dropdown-menu a:hover {
+            background: var(--accent-soft);
+            color: var(--accent);
+        }
 
         button, input, select { font: inherit; }
 
@@ -248,7 +287,15 @@
             <nav aria-label="Main navigation">
                 <a href="#writing" aria-current="page">Writing</a>
                 <a href="#about">About</a>
-                <a href="#projects">Projects</a>
+                <details class="nav-dropdown">
+                    <summary>Projects</summary>
+                    <div class="dropdown-menu">
+                        <a href="/projects/deep-reinforcement-learning/">Deep Reinforcement Learning</a>
+                        <a href="/polsar-classification/">PolSAR Classification</a>
+                        <a href="/projects/polsar-change-detection/">PolSAR Change Detection</a>
+                        <a href="/projects/wind-turbine/">Wind Turbine</a>
+                    </div>
+                </details>
                 <a href="#contact">Contact</a>
             </nav>
             <button class="theme-toggle" id="theme-toggle" type="button" aria-pressed="false">Use dark theme</button>
