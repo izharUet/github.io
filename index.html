@@ -1,95 +1,395 @@
-<!DOCTYPE html>
-<html>
+<!doctype html>
+<html lang="en">
 <head>
-    <title>Izhar | Research Portfolio</title>
-
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Research notes on PolSAR, deep learning, reinforcement learning, and renewable energy by Izhar Ul Haq.">
+    <meta name="theme-color" content="#f5f7fb">
+    <title>Research Notes | Izhar Ul Haq</title>
     <style>
-        body {
-            font-family: Arial, sans-serif;
-            margin: 0;
-            background-color: #f5f5f5;
+        :root {
+            color-scheme: light;
+            --page: #f5f7fb;
+            --surface: #fff;
+            --text: #192338;
+            --muted: #647087;
+            --line: #e2e7f0;
+            --accent: #4968d7;
+            --accent-soft: #edf1ff;
+            --shadow: 0 12px 36px rgb(25 35 56 / 6%);
         }
+
+        :root[data-theme="dark"] {
+            color-scheme: dark;
+            --page: #111827;
+            --surface: #1b2535;
+            --text: #edf2ff;
+            --muted: #aab5ca;
+            --line: #354156;
+            --accent: #a7b8ff;
+            --accent-soft: #293653;
+            --shadow: 0 12px 36px rgb(0 0 0 / 18%);
+        }
+
+        * { box-sizing: border-box; }
+
+        html { scroll-behavior: smooth; }
+
+        body {
+            margin: 0;
+            background: var(--page);
+            color: var(--text);
+            font: 16px/1.65 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        }
+
+        a { color: inherit; }
+
+        a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-visible {
+            outline: 3px solid var(--accent);
+            outline-offset: 3px;
+        }
+
+        .skip-link {
+            position: absolute;
+            top: -4rem;
+            left: 1rem;
+            z-index: 2;
+            padding: .65rem 1rem;
+            border-radius: .5rem;
+            background: var(--surface);
+            color: var(--text);
+        }
+
+        .skip-link:focus { top: 1rem; }
 
         header {
-            background-color: #222;
-            color: white;
-            padding: 20px;
-            text-align: center;
+            border-bottom: 1px solid var(--line);
+            background: var(--surface);
         }
 
-        nav {
-            background-color: #444;
-            padding: 10px;
-            text-align: center;
+        .topbar, main, footer {
+            width: min(100% - 2.5rem, 1020px);
+            margin-inline: auto;
         }
 
-        nav a {
-            color: white;
-            margin: 0 15px;
+        .topbar {
+            min-height: 76px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 1rem;
+        }
+
+        .brand {
+            font-size: 1rem;
+            font-weight: 750;
+            letter-spacing: -.02em;
             text-decoration: none;
         }
 
-        section {
-            padding: 40px;
-            max-width: 900px;
-            margin: auto;
-            background: white;
-            margin-top: 20px;
+        nav { display: flex; align-items: center; gap: 1.25rem; }
+        nav a { color: var(--muted); font-size: .94rem; text-decoration: none; }
+        nav a:hover, nav a[aria-current="page"] { color: var(--accent); }
+
+        button, input, select { font: inherit; }
+
+        .theme-toggle, .control {
+            min-height: 42px;
+            border: 1px solid var(--line);
+            border-radius: .7rem;
+            background: var(--surface);
+            color: var(--text);
         }
 
-        h1, h2 {
-            color: #333;
+        .theme-toggle { padding: .5rem .75rem; cursor: pointer; }
+
+        .hero {
+            padding: clamp(3.5rem, 9vw, 6.5rem) 0 3rem;
         }
+
+        .eyebrow {
+            margin: 0 0 .7rem;
+            color: var(--accent);
+            font-size: .8rem;
+            font-weight: 750;
+            letter-spacing: .12em;
+            text-transform: uppercase;
+        }
+
+        h1, h2, h3 { line-height: 1.2; letter-spacing: -.035em; }
+        h1 { max-width: 700px; margin: 0; font-size: clamp(2.5rem, 7vw, 4.7rem); }
+        .hero-copy { max-width: 650px; margin: 1.2rem 0 0; color: var(--muted); font-size: 1.1rem; }
+
+        .section-heading {
+            display: flex;
+            align-items: end;
+            justify-content: space-between;
+            gap: 1rem;
+            margin-bottom: 1.25rem;
+        }
+
+        .section-heading h2 { margin: 0; font-size: clamp(1.7rem, 4vw, 2.25rem); }
+        .section-heading p { margin: .4rem 0 0; color: var(--muted); }
+        .posts-section { padding-bottom: 4.5rem; }
+
+        .filters {
+            display: grid;
+            grid-template-columns: minmax(200px, 1fr) minmax(170px, 230px);
+            gap: .75rem;
+            margin: 1.5rem 0 1.2rem;
+        }
+
+        .control { width: 100%; padding: .65rem .8rem; }
+        input::placeholder { color: var(--muted); opacity: .8; }
+        .result-count { min-height: 1.5em; margin: 0 0 1rem; color: var(--muted); font-size: .9rem; }
+
+        .post-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+
+        .post {
+            display: flex;
+            flex-direction: column;
+            padding: 1.5rem;
+            border: 1px solid var(--line);
+            border-radius: 1rem;
+            background: var(--surface);
+            box-shadow: var(--shadow);
+        }
+
+        .post[hidden] { display: none; }
+
+        .post-meta {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: .75rem;
+            color: var(--muted);
+            font-size: .82rem;
+        }
+
+        .tag {
+            padding: .25rem .55rem;
+            border-radius: 999px;
+            background: var(--accent-soft);
+            color: var(--accent);
+            font-weight: 650;
+        }
+
+        .post h3 { margin: 1rem 0 .55rem; font-size: 1.3rem; }
+        .post > p { margin: 0; color: var(--muted); }
+        .post details { margin-top: auto; padding-top: 1rem; }
+        .post summary { width: fit-content; color: var(--accent); font-weight: 700; cursor: pointer; }
+        .post details p { margin: .8rem 0 0; }
+
+        .empty-state {
+            grid-column: 1 / -1;
+            padding: 2.5rem 1rem;
+            border: 1px dashed var(--line);
+            border-radius: 1rem;
+            color: var(--muted);
+            text-align: center;
+        }
+
+        .info-section {
+            margin-bottom: 1rem;
+            padding: clamp(1.5rem, 5vw, 2.5rem);
+            border: 1px solid var(--line);
+            border-radius: 1rem;
+            background: var(--surface);
+        }
+
+        .info-section h2 { margin: 0 0 .75rem; font-size: 1.65rem; }
+        .info-section p { margin: .5rem 0; color: var(--muted); }
+        .project-list { display: flex; flex-wrap: wrap; gap: .6rem; padding: 0; list-style: none; }
+        .project-list li { padding: .45rem .7rem; border: 1px solid var(--line); border-radius: 999px; }
+        .contact-link { color: var(--accent); }
 
         footer {
+            padding: 2rem 0 2.5rem;
+            color: var(--muted);
+            font-size: .9rem;
             text-align: center;
-            padding: 20px;
-            color: gray;
+        }
+
+        @media (max-width: 650px) {
+            .topbar { flex-wrap: wrap; padding-block: .9rem; }
+            nav { order: 3; width: 100%; justify-content: space-between; gap: .5rem; }
+            .post-list { grid-template-columns: 1fr; }
+            .section-heading { align-items: start; flex-direction: column; }
+        }
+
+        @media (max-width: 420px) {
+            .topbar, main, footer { width: min(100% - 1.5rem, 1020px); }
+            .filters { grid-template-columns: 1fr; }
+            .post { padding: 1.2rem; }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            html { scroll-behavior: auto; }
         }
     </style>
 </head>
-
 <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header>
+        <div class="topbar">
+            <a class="brand" href="#home">Izhar Ul Haq</a>
+            <nav aria-label="Main navigation">
+                <a href="#writing" aria-current="page">Writing</a>
+                <a href="#about">About</a>
+                <a href="#projects">Projects</a>
+                <a href="#contact">Contact</a>
+            </nav>
+            <button class="theme-toggle" id="theme-toggle" type="button" aria-pressed="false">Use dark theme</button>
+        </div>
+    </header>
 
-<header>
-    <h1>Izhar Ul Haq</h1>
-    <p>PolSAR | Deep Learning | Reinforcement Learning</p>
-</header>
+    <main id="main">
+        <section class="hero" id="home" aria-labelledby="page-title">
+            <p class="eyebrow">Research notes &amp; ideas</p>
+            <h1 id="page-title">Exploring intelligent systems for a changing world.</h1>
+            <p class="hero-copy">I write about PolSAR, deep learning, reinforcement learning, and renewable energy—sharing practical ideas and lessons from research.</p>
+        </section>
 
-<nav>
-    <a href="#about">About</a>
-    <a href="#projects">Projects</a>
-    <a href="#contact">Contact</a>
-</nav>
+        <section class="posts-section" id="writing" aria-labelledby="writing-title">
+            <div class="section-heading">
+                <div>
+                    <p class="eyebrow">The blog</p>
+                    <h2 id="writing-title">Latest notes</h2>
+                    <p>Browse by topic or search for something specific.</p>
+                </div>
+            </div>
 
-<section id="about">
-    <h2>About Me</h2>
-    <p>I am working on PolSAR image classification using Deep Reinforcement Learning and multi-view feature selection.</p>
-    <p> I have completed my master degree from Central South Unviversity, China, one of the top 10 Universities in China </p>
-    <P> and in the researcha area one of top 100 universities. During my master I have published 3-Paper related to multimodal</p>
-    <p> optimization, offshore wind farm energy, and solar system. I have interest in deep learning, reinforcement learning, PPO, GRPO, DQN etc,.
-</section>
+            <div class="filters" role="search">
+                <label>
+                    <span class="skip-link">Search notes</span>
+                    <input class="control" id="search" type="search" placeholder="Search notes…" autocomplete="off">
+                </label>
+                <label>
+                    <span class="skip-link">Filter notes by topic</span>
+                    <select class="control" id="topic-filter" aria-label="Filter notes by topic">
+                        <option value="all">All topics</option>
+                        <option value="remote sensing">Remote sensing</option>
+                        <option value="reinforcement learning">Reinforcement learning</option>
+                        <option value="renewable energy">Renewable energy</option>
+                    </select>
+                </label>
+            </div>
+            <p class="result-count" id="result-count" aria-live="polite"></p>
 
-<section id="projects">
-    <h2>Projects</h2>
-    <ul>
-        <li>PolSAR Classification using DQN</li>
-        <li>MVCCA Feature Selection</li>
-        <li>Remote Sensing Segmentation</li>
-        <li>Offshore Wind Farm</li>
-        <li>Proximal Policy Optimization (PPO)</li>
-        <li>Group Policy Optimization (GRPO)</li>
-    </ul>
-</section>
+            <div class="post-list" id="post-list">
+                <article class="post" data-topic="remote sensing" data-search="polsar classification remote sensing deep learning radar imagery">
+                    <div class="post-meta"><span class="tag">Remote sensing</span><span>4 min read</span></div>
+                    <h3>Getting started with PolSAR image classification</h3>
+                    <p>What polarimetric radar data can tell us, and how learning-based methods help turn complex signals into useful land-cover maps.</p>
+                    <details>
+                        <summary>Read note</summary>
+                        <p>Polarimetric synthetic aperture radar (PolSAR) records how radar signals interact with the Earth's surface across different polarization channels. Those measurements contain clues about structure and material, but the resulting feature space can be difficult to interpret. A useful classification workflow starts with careful preprocessing, establishes a simple baseline, and then compares learned representations against it. Keeping evaluation data separate and reporting class-wise performance helps make results easier to trust and reproduce.</p>
+                    </details>
+                </article>
 
-<section id="contact">
-    <h2>Contact</h2>
-    <p>Email: izharctl9@email.com</p>
-</section>
+                <article class="post" data-topic="reinforcement learning" data-search="reinforcement learning dqn deep q network polsar feature selection">
+                    <div class="post-meta"><span class="tag">Reinforcement learning</span><span>3 min read</span></div>
+                    <h3>Thinking about feature selection as a sequence of decisions</h3>
+                    <p>A simple view of how reinforcement learning can help choose informative features without treating every input as equally useful.</p>
+                    <details>
+                        <summary>Read note</summary>
+                        <p>Feature selection can be framed as a sequence: choose a feature, observe how the selected set performs, and decide whether to add another. In a Deep Q-Network (DQN) setup, the state can represent the current selection, actions can add or stop, and a reward can balance predictive quality against the number of features used. The reward and evaluation design matter: assess the selected set on held-out data, and compare it with straightforward baselines so that a more complex policy earns its place.</p>
+                    </details>
+                </article>
 
-<footer>
-    <p>© 2026 Izhar Ul Haq</p>
-</footer>
+                <article class="post" data-topic="remote sensing" data-search="multi-view feature selection mvcca remote sensing multimodal">
+                    <div class="post-meta"><span class="tag">Remote sensing</span><span>3 min read</span></div>
+                    <h3>Why look at data from more than one view?</h3>
+                    <p>Multi-view learning brings complementary feature sets together while preserving the information each view contributes.</p>
+                    <details>
+                        <summary>Read note</summary>
+                        <p>In remote sensing, the same scene can be described through different sensors, channels, or feature extractors. Each view may capture a different aspect of the scene, so combining them can provide a richer representation than relying on one alone. Methods such as multiview canonical correlation analysis (MVCCA) seek shared structure across views. A practical experiment should also check whether each view adds value, since redundant or noisy inputs can make a model harder to train and interpret.</p>
+                    </details>
+                </article>
 
+                <article class="post" data-topic="renewable energy" data-search="offshore wind farm renewable energy optimization layout">
+                    <div class="post-meta"><span class="tag">Renewable energy</span><span>3 min read</span></div>
+                    <h3>Optimization questions in offshore wind farm planning</h3>
+                    <p>How layout choices, wake effects, and competing objectives shape the search for better wind farm designs.</p>
+                    <details>
+                        <summary>Read note</summary>
+                        <p>Placing turbines offshore is a constrained optimization problem. Turbines interact through wakes, and a layout must balance energy production with practical limits such as spacing, site boundaries, and infrastructure. Because these objectives can conflict, it is useful to study trade-offs rather than report a single score alone. A robust workflow makes assumptions explicit, compares against simple reference layouts, and tests whether promising solutions remain useful when conditions change.</p>
+                    </details>
+                </article>
+            </div>
+        </section>
+
+        <section class="info-section" id="about" aria-labelledby="about-title">
+            <h2 id="about-title">About</h2>
+            <p>I am a researcher interested in PolSAR image classification, deep learning, reinforcement learning, and multi-view feature selection. I completed my master's degree at Central South University in China.</p>
+            <p>My research interests also include optimization applications in offshore wind energy and solar systems.</p>
+        </section>
+
+        <section class="info-section" id="projects" aria-labelledby="projects-title">
+            <h2 id="projects-title">Research interests</h2>
+            <ul class="project-list">
+                <li>PolSAR classification</li>
+                <li>Deep Q-Networks</li>
+                <li>MVCCA feature selection</li>
+                <li>Remote sensing segmentation</li>
+                <li>Proximal Policy Optimization</li>
+                <li>Group Relative Policy Optimization</li>
+                <li>Offshore wind energy</li>
+            </ul>
+        </section>
+
+        <section class="info-section" id="contact" aria-labelledby="contact-title">
+            <h2 id="contact-title">Contact</h2>
+            <p>For research and collaboration inquiries, email <a class="contact-link" href="mailto:izharctl9@email.com">izharctl9@email.com</a>.</p>
+        </section>
+    </main>
+
+    <footer><span>© <span id="year"></span> Izhar Ul Haq</span></footer>
+
+    <script>
+        const searchInput = document.querySelector("#search");
+        const topicFilter = document.querySelector("#topic-filter");
+        const posts = [...document.querySelectorAll(".post")];
+        const resultCount = document.querySelector("#result-count");
+        const themeToggle = document.querySelector("#theme-toggle");
+        const root = document.documentElement;
+
+        function filterPosts() {
+            const query = searchInput.value.trim().toLowerCase();
+            const topic = topicFilter.value;
+            let visible = 0;
+
+            for (const post of posts) {
+                const matchesTopic = topic === "all" || post.dataset.topic === topic;
+                const matchesSearch = !query || post.dataset.search.includes(query) ||
+                    post.textContent.toLowerCase().includes(query);
+                post.hidden = !(matchesTopic && matchesSearch);
+                if (!post.hidden) visible += 1;
+            }
+
+            resultCount.textContent = `${visible} ${visible === 1 ? "note" : "notes"} found`;
+            let emptyState = document.querySelector(".empty-state");
+            if (visible === 0 && !emptyState) {
+                emptyState = document.createElement("p");
+                emptyState.className = "empty-state";
+                emptyState.textContent = "No notes match your search. Try another word or topic.";
+                document.querySelector("#post-list").append(emptyState);
+            } else if (visible > 0 && emptyState) {
+                emptyState.remove();
+            }
+        }
+
+        searchInput.addEventListener("input", filterPosts);
+        topicFilter.addEventListener("change", filterPosts);
+        themeToggle.addEventListener("click", () => {
+            const useDarkTheme = root.dataset.theme !== "dark";
+            root.dataset.theme = useDarkTheme ? "dark" : "light";
+            themeToggle.textContent = useDarkTheme ? "Use light theme" : "Use dark theme";
+            themeToggle.setAttribute("aria-pressed", String(useDarkTheme));
+        });
+
+        document.querySelector("#year").textContent = new Date().getFullYear();
+        filterPosts();
+    </script>
 </body>
 </html>
